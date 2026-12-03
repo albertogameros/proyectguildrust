@@ -1,0 +1,51 @@
+<em> Proyect Guild: D&D campaing mannager </em>
+
+![Badge en Desarollo](https://img.shields.io/badge/STATUS-EN%20DESARROLLO-yellow)   
+
+##Descripcion general del proyecto
+El proyecto Guild es una aplicación web diseñada para ayudar a los jugadores y maestros de Dungeons & Dragons a gestionar sus campañas de manera más eficiente. La aplicación permite a los usuarios crear y administrar personajes, completamente personalizable para poder adaptarse a las necesidades de cada partida. Con enfoque a la experiencia de usuario para llevar las campañas en manera virtual, fisica o híbrida (online y presencial) permitiendo una mejor interacción entre los jugadores y los maestros.
+
+DM's: El enfoque es que los Dungeon Masters puedan personalizar la experiencia a campañas usando herramientas de creación de personajes no jugables o NPCs, mapas, y eventos dentro de la campaña. Además, podrán llevar un registro de la historia y el progreso de los jugadores, recreando la experiencia de ser un director de juego en un entorno digital. Ademas de poder crear y administrar campañas, los DM's podrán generar encuentros, gestionar la economía del juego, y mantener un registro de los logros y decisiones de los jugadores, Los objetos y recursos de la campaña estarán disponibles para todos los jugadores, permitiendo una experiencia más inmersiva y colaborativa.
+
+Jugadores: Los jugadores podrán crear y personalizar sus personajes, gestionar su inventario, habilidades y estadísticas, y participar en las campañas creadas por los DM's. La aplicación permitirá a los jugadores interactuar con otros miembros del grupo, compartir información y colaborar en la toma de decisiones durante la partida. Además, podrán llevar un registro de sus progresos, logros y decisiones dentro de la campaña, fomentando una experiencia más rica y envolvente. 
+
+El concepto es crear una plataforma que sirva como un espacio centralizado para la gestión de campañas de Dungeons & Dragons, facilitando la comunicación y colaboración entre los jugadores y los DM's, permitir de una manera visual el entender conceptos complejos del juego desde la creación de personaje, asignación de roles y como estos influyen en las estadisticas. 
+
+Lenguajes y herramientas utilizadas:
+- RUST: Lenguaje de programación principal para el desarrollo del backend y la lógica de la aplicación.
+- React: Biblioteca de JavaScript para construir la interfaz de usuario y la experiencia del usuario en el frontend.
+- SQLite: Sistema de gestión de bases de datos relacional para almacenar la información de manera local, no se busca un sistema de base de datos en la nube para mantener la privacidad y seguridad de los datos de los usuarios. Cada DM es responsable de su propia base de datos y puede exportarla o importarla según sus necesidades.
+-  SCSS: Lenguaje de hojas de estilo para diseñar y personalizar la apariencia de la aplicación, permitiendo una experiencia visual atractiva y coherente con el tema de Dungeons & Dragons.
+- 
+
+Objetivo: Proyecto GUILD tiene como objetivo principal el ofrecer una plataforma optimizada y facil de usar, Con una interfaz de juego llena de experiencias enriquecedoras y  efectos visuales que planteen una experiencia inmersiva, con un enfoque narrativo tomado de novelas visuales para mostrar npcs en la historia, control de eventos del mundo como tiempos, climas, atmosfera, estado de animo de NPCs.
+
+## Base de escritorio
+
+Esta base incorpora una ventana local para elegir Director de juego o Jugador y definir un nombre de perfil sin registro. El perfil existe solo en memoria durante la sesion y no escribe datos personales en disco.
+
+La interfaz usa React y SCSS; el inicio de escritorio y la validacion del perfil usan Rust y Tauri. La logica Rust se organiza en modulos independientes y cuenta con pruebas unitarias y de integracion.
+
+### Requisitos y desarrollo
+
+- Rust y Cargo mediante rustup.
+- Node.js y npm.
+- Dependencias nativas de Tauri 2 para Linux, segun la guia oficial de Tauri.
+
+Instala las dependencias de interfaz con `npm install`. Despues ejecuta `npm run tauri -- dev --features desktop` para abrir la ventana de escritorio. Para generar la interfaz sin abrir el escritorio, ejecuta `npm run build`. Las pruebas Rust se ejecutan con `cargo test`.
+
+### Estructura inicial
+
+- `src/modulos/`: logica Rust independiente por modulo.
+- `src-tauri/`: comandos de escritorio.
+- `frontend/src/`: interfaz React y estilos SCSS.
+- `tests/`: pruebas de integracion Rust.
+- `docs/`: documentacion del proyecto.
+- `assets/`: recursos locales de la aplicacion.
+- `config/`: configuracion local complementaria; Tauri se configura en `tauri.conf.json`.
+- `build/`: destino previsto para artefactos generados.
+
+### Licencias de dependencias
+
+React, Vite, Sass y Tauri se distribuyen bajo licencias MIT o Apache-2.0 en sus componentes principales. El arbol transitivo puede contener licencias adicionales; revisalo antes de distribuir paquetes. Aun no se ha instalado ninguna dependencia.
+
