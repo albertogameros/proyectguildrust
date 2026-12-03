@@ -177,4 +177,18 @@ CREATE TABLE IF NOT EXISTS inventario_jugador (
     FOREIGN KEY (personaje_id) REFERENCES personajes_jugador(id) ON DELETE CASCADE,
     FOREIGN KEY (objeto_id) REFERENCES objetos(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS registros_interaccion_sesion (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campania_id INTEGER NOT NULL,
+    usuario_id INTEGER NOT NULL,
+    accion_realizada TEXT NOT NULL,
+    npc_afectado_id INTEGER,
+    objeto_afectado_id INTEGER,
+    fecha_hora TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (campania_id) REFERENCES campanias(id) ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (npc_afectado_id) REFERENCES personajes_no_jugador(id) ON DELETE SET NULL,
+    FOREIGN KEY (objeto_afectado_id) REFERENCES objetos(id) ON DELETE SET NULL
+);
 "#;

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import HojaPersonajeDnd5e from "../lobby/HojaPersonajeDnd5e";
 import VentanaFlotanteMovible from "./VentanaFlotanteMovible";
 import "./ingame.scss";
@@ -13,15 +13,47 @@ const ANIMACIONES_TELON = [
   { id: "cierre_libro", etiqueta: "Cierre de libro" },
 ];
 
+function extraerIdYoutube(url = "") {
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  return match ? match[1] : null;
+}
+
+function construirEmbedYoutube(id, bucle = true, muteado = false) {
+  const params = new URLSearchParams({
+    autoplay: "1",
+    controls: "0",
+    rel: "0",
+    modestbranding: "1",
+    enablejsapi: "1",
+    mute: muteado ? "1" : "0",
+  });
+  if (bucle) {
+    params.set("loop", "1");
+    params.set("playlist", id);
+  }
+  return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
+}
+
+function enviarComandoYoutube(iframeRef, func, args = []) {
+  const win = iframeRef.current?.contentWindow;
+  if (!win) return;
+  win.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+}
+
 export default function SesionInGame({
   campania,
   perfil,
   mapas = [],
   npcs = [],
   personajes = [],
+  onCerrarSesionCampania,
   onSalirSesion,
 }) {
   const esDm = perfil.rol === "director_juego";
+  const numeroSesionActual = Number(campania.sesion) || 1;
+  const claveHistorial = `guild_historial_campania_${campania.id}`;
   const [indiceEtapa, setIndiceEtapa] = useState(0);
   const etapaActual = ETAPAS[indiceEtapa];
 
@@ -37,6 +69,17 @@ export default function SesionInGame({
   // --- NARRADOR: Novela visual ---
   const [npcsEnEscenaIds, setNpcsEnEscenaIds] = useState([]);
   const [npcHablanteId, setNpcHablanteId] = useState("");
+  const [emocionesNpc, setEmocionesNpc] = useState({});
+  const [escenografiaUrl, setEscenografiaUrl] = useState(mapas[0]?.imagenUrl || "");
+  const [escenografiaTipo, setEscenografiaTipo] = useState("imagen");
+  const [urlYoutubeInput, setUrlYoutubeInput] = useState("");
+  const [bucleVideo, setBucleVideo] = useState(true);
+  const [volumenVideo, setVolumenVideo] = useState(0.7);
+  const [muteadoVideo, setMuteadoVideo] = useState(false);
+  const videoEscenaRef = useRef(null);
+  const iframeYoutubeRef = useRef(null);
+  const inputDialogoRef = useRef(null);
+  const textareaNarracionRef = useRef(null);
   const [textoDialogo, setTextoDialogo] = useState("");
   const [dialogoPublicado, setDialogoPublicado] = useState(null);
   const [textoNarracion, setTextoNarracion] = useState("");
@@ -117,15 +160,49 @@ export default function SesionInGame({
   const [revisandoSolicitud, setRevisandoSolicitud] = useState(null);
   const [avisoHoja, setAvisoHoja] = useState("");
   const [panelLogsAbierto, setPanelLogsAbierto] = useState(false);
-  const [logsInteraccion, setLogsInteraccion] = useState(() => [
-    {
+  const [notificacionLoggeo, setNotificacionLoggeo] = useState(() =>
+    !esDm ? `Jugador ${perfil.nombre_usuario} se ha unido` : ""
+  );
+  const [logsInteraccion, setLogsInteraccion] = useState(() => {
+    let previo = [];
+    try {
+      const raw = window.localStorage.getItem(claveHistorial);
+      if (raw) previo = JSON.parse(raw);
+    } catch {
+      previo = [];
+    }
+    const entradaInicio = {
       id: `log-init-${Date.now()}`,
-      hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-      autor: "Sistema",
+      sesion: numeroSesionActual,
+      hora: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+      autor: esDm ? `DM (${perfil.nombre_usuario})` : perfil.nombre_usuario,
       tipo: "sistema",
-      mensaje: `Sesion iniciada para "${campania.nombre}".`,
-    },
-  ]);
+      mensaje: esDm
+        ? `El DM ${perfil.nombre_usuario} comenzo la sesion #${numeroSesionActual} de "${campania.nombre}".`
+        : `Jugador ${perfil.nombre_usuario} se ha unido a la sesion #${numeroSesionActual}.`,
+    };
+    return [entradaInicio, ...previo];
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(claveHistorial, JSON.stringify(logsInteraccion));
+    } catch {
+      // Ignorar errores de cuota
+    }
+  }, [claveHistorial, logsInteraccion]);
+
+  useEffect(() => {
+    if (!notificacionLoggeo) return undefined;
+    const temporizador = window.setTimeout(() => {
+      setNotificacionLoggeo("");
+    }, 4200);
+    return () => window.clearTimeout(temporizador);
+  }, [notificacionLoggeo]);
 
   function registrarLog(autor, mensaje, tipo = "accion") {
     const hora = new Date().toLocaleTimeString([], {
@@ -134,7 +211,14 @@ export default function SesionInGame({
       second: "2-digit",
     });
     setLogsInteraccion((prev) => [
-      { id: `log-${Date.now()}-${Math.random()}`, hora, autor, tipo, mensaje },
+      {
+        id: `log-${Date.now()}-${Math.random()}`,
+        sesion: numeroSesionActual,
+        hora,
+        autor,
+        tipo,
+        mensaje,
+      },
       ...prev,
     ]);
   }
@@ -147,11 +231,13 @@ export default function SesionInGame({
   function agregarDiapositiva(evento) {
     evento.preventDefault();
     if (!nuevaDiapoUrl.trim()) return;
+    const ytId = extraerIdYoutube(nuevaDiapoUrl.trim());
     const nueva = {
       id: `diapo-${Date.now()}`,
-      titulo: nuevaDiapoTitulo.trim() || "Diapositiva",
+      titulo: nuevaDiapoTitulo.trim() || (ytId ? "Video de YouTube" : "Diapositiva"),
       url: nuevaDiapoUrl.trim(),
-      tipo: nuevaDiapoTipo,
+      tipo: ytId ? "youtube" : nuevaDiapoTipo,
+      youtubeId: ytId,
     };
     setDiapositivas((prev) => [...prev, nueva]);
     setDiapositivaActivaId(nueva.id);
@@ -191,6 +277,25 @@ export default function SesionInGame({
     });
   }
 
+  function subirEscenografiaLocal(evento) {
+    const archivo = evento.target.files?.[0];
+    if (!archivo) return;
+    const esVideo = archivo.type.startsWith("video/");
+    const lector = new FileReader();
+    lector.onload = () => {
+      if (typeof lector.result === "string") {
+        setEscenografiaUrl(lector.result);
+        setEscenografiaTipo(esVideo ? "video" : "imagen");
+      }
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  function asignarEmocionNpc(idNpc, emocion) {
+    if (!idNpc) return;
+    setEmocionesNpc((prev) => ({ ...prev, [idNpc]: emocion }));
+  }
+
   function publicarDialogo(evento) {
     evento.preventDefault();
     if (!textoDialogo.trim()) return;
@@ -203,6 +308,7 @@ export default function SesionInGame({
     });
     registrarLog(`DM (${nombreHablante})`, `"${textoDialogo.trim()}"`, "dialogo");
     setTextoDialogo("");
+    inputDialogoRef.current?.focus();
   }
 
   function manejarWheelMapa(evento) {
@@ -329,6 +435,14 @@ export default function SesionInGame({
 
   return (
     <div className="ingame-contenedor">
+      {/* Notificacion arriba central cuando se une un jugador (no aparece para el DM) */}
+      {notificacionLoggeo && (
+        <div className="notificacion-loggeo" role="status" aria-live="polite">
+          <span className="punto activo" aria-hidden="true" />
+          <span>{notificacionLoggeo}</span>
+        </div>
+      )}
+
       {/* Barra superior de sesion */}
       <header className="ingame-barra">
         <div className="ingame-titulo">
@@ -411,7 +525,17 @@ export default function SesionInGame({
           <div className="prologo-pantalla">
             {diapositivaActiva ? (
               <div className="prologo-diapositiva">
-                {diapositivaActiva.tipo === "video" ? (
+                {diapositivaActiva.tipo === "youtube" && diapositivaActiva.youtubeId ? (
+                  <iframe
+                    src={construirEmbedYoutube(diapositivaActiva.youtubeId, true, false)}
+                    title={diapositivaActiva.titulo}
+                    width="720"
+                    height="405"
+                    frameBorder="0"
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                  />
+                ) : diapositivaActiva.tipo === "video" ? (
                   <video src={diapositivaActiva.url} controls autoPlay loop />
                 ) : (
                   <img src={diapositivaActiva.url} alt={diapositivaActiva.titulo} />
@@ -501,22 +625,59 @@ export default function SesionInGame({
       {/* ETAPA 1: NARRADOR (Novela visual) */}
       {etapaActual === "Narrador" && (
         <section className="ingame-narrador">
-          <div className="narrador-escenario">
+          <div
+            className="narrador-escenario"
+            style={
+              escenografiaUrl && escenografiaTipo === "imagen"
+                ? {
+                    backgroundImage: `linear-gradient(180deg, rgba(14,10,7,0.28) 0%, rgba(14,10,7,0.72) 100%), url("${escenografiaUrl}")`,
+                    backgroundSize: "100% 100%",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                  }
+                : undefined
+            }
+          >
+            {escenografiaUrl && escenografiaTipo === "video" && (
+              <video
+                ref={videoEscenaRef}
+                className="narrador-video-fondo"
+                src={escenografiaUrl}
+                autoPlay
+                loop={bucleVideo}
+                muted={muteadoVideo}
+                playsInline
+              />
+            )}
+            {escenografiaUrl && escenografiaTipo === "youtube" && (
+              <iframe
+                ref={iframeYoutubeRef}
+                className="narrador-video-fondo"
+                src={construirEmbedYoutube(escenografiaUrl, bucleVideo, muteadoVideo)}
+                title="Escenografia YouTube"
+                frameBorder="0"
+                allow="autoplay; encrypted-media"
+              />
+            )}
             <div className={`narrador-npcs-fila cantidad-${npcsEnEscenaIds.length}`}>
               {npcs
                 .filter((n) => npcsEnEscenaIds.includes(n.id))
                 .map((npc) => {
+                  const hayEnfoque = Boolean(npcHablanteId);
                   const enfocado = npcHablanteId === npc.id;
+                  const fueraDeFoco = hayEnfoque && !enfocado;
+                  const emocionActiva = emocionesNpc[npc.id] || "";
                   return (
                     <div
-                      className={`narrador-npc-personaje ${enfocado ? "enfocado" : ""}`}
+                      className={`narrador-npc-personaje ${enfocado ? "enfocado" : ""} ${
+                        fueraDeFoco ? "fuera-de-foco" : ""
+                      }`}
                       key={npc.id}
                       onClick={() => esDm && setNpcHablanteId(npc.id)}
                     >
-                      {dialogoPublicado && dialogoPublicado.npcId === npc.id && (
-                        <div className="globo-dialogo">
-                          <strong>{npc.nombre}:</strong>
-                          <p>{dialogoPublicado.texto}</p>
+                      {emocionActiva && (
+                        <div className="globo-dialogo-flotante" title={`Emocion: ${emocionActiva}`}>
+                          <p><strong>{emocionActiva}</strong></p>
                         </div>
                       )}
                       <div className="narrador-npc-retrato">
@@ -526,22 +687,20 @@ export default function SesionInGame({
                           <span>{npc.nombre.slice(0, 2).toUpperCase()}</span>
                         )}
                       </div>
-                      <span className="narrador-npc-etiqueta">{npc.nombre}</span>
                     </div>
                   );
                 })}
             </div>
 
-            {dialogoPublicado && !npcsEnEscenaIds.includes(dialogoPublicado.npcId) && (
-              <div className="globo-dialogo globo-central">
-                <strong>{dialogoPublicado.nombre}:</strong>
-                <p>{dialogoPublicado.texto}</p>
+            {/* Un solo texto mostrado en la caja inferior (dialogo del NPC o narracion del DM) */}
+            <div className="vn-dialogo-contenedor">
+              <div className="vn-placa-nombre">
+                {dialogoPublicado ? dialogoPublicado.nombre : "Narracion del DM"}
               </div>
-            )}
-
-            <div className="narrador-caja-historia">
-              <span className="sobretitulo">Narracion del DM</span>
-              <p>{narracionPublicada}</p>
+              <div className="vn-caja-dialogo">
+                <p>{dialogoPublicado ? dialogoPublicado.texto : narracionPublicada}</p>
+                <span className="vn-rombo" aria-hidden="true" />
+              </div>
             </div>
           </div>
 
@@ -575,9 +734,65 @@ export default function SesionInGame({
                 )}
               </div>
 
+              <label className="dm-campo-oscuro">
+                Escenografia (mapa, diapositiva o video)
+                <select
+                  value={escenografiaUrl}
+                  onChange={(e) => {
+                    const url = e.target.value;
+                    const diapo = diapositivas.find((d) => d.url === url);
+                    setEscenografiaUrl(url);
+                    setEscenografiaTipo(diapo?.tipo === "video" ? "video" : "imagen");
+                  }}
+                >
+                  <option value="">Fondo de taberna por defecto</option>
+                  {mapas
+                    .filter((m) => m.imagenUrl)
+                    .map((m) => (
+                      <option key={`m-${m.id}`} value={m.imagenUrl}>
+                        Mapa: {m.nombre}
+                      </option>
+                    ))}
+                  {diapositivas.map((d) => (
+                    <option key={`d-${d.id}`} value={d.url}>
+                      Diapositiva ({d.tipo}): {d.titulo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="dnd-subir-archivo">
+                <span>Subir escenografia</span>
+                <small>Cualquier imagen o video de fondo</small>
+                <input type="file" accept="image/*,video/*" onChange={subirEscenografiaLocal} />
+              </label>
+
+              <div className="obj-maldicion-entrada">
+                <input
+                  type="text"
+                  placeholder="Pegar URL de YouTube..."
+                  value={urlYoutubeInput}
+                  onChange={(e) => setUrlYoutubeInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="boton-dorado"
+                  onClick={() => {
+                    const id = extraerIdYoutube(urlYoutubeInput.trim());
+                    if (id) {
+                      setEscenografiaUrl(id);
+                      setEscenografiaTipo("youtube");
+                      setUrlYoutubeInput("");
+                    }
+                  }}
+                >
+                  YouTube
+                </button>
+              </div>
+
               <form className="dm-form-narrador" onSubmit={publicarDialogo}>
                 <label className="dm-campo-oscuro">
-                  Hablar como NPC (Globo de dialogo)
+                  NPC enfocado / hablante
                   <select value={npcHablanteId} onChange={(e) => setNpcHablanteId(e.target.value)}>
                     <option value="">Voz en off / Sin NPC</option>
                     {npcs.map((n) => (
@@ -585,34 +800,201 @@ export default function SesionInGame({
                     ))}
                   </select>
                 </label>
+
+                {npcHablanteId && (
+                  <label className="dm-campo-oscuro">
+                    Emocion del NPC (globo superior)
+                    <select
+                      value={emocionesNpc[npcHablanteId] || ""}
+                      onChange={(e) => asignarEmocionNpc(npcHablanteId, e.target.value)}
+                    >
+                      <option value="">Sin emocion</option>
+                      <option value="! Sorpresa">! Sorpresa</option>
+                      <option value="? Duda">? Duda</option>
+                      <option value="Enojo">Enojo</option>
+                      <option value="Alegria">Alegria</option>
+                      <option value="Miedo">Miedo</option>
+                      <option value="Tristeza">Tristeza</option>
+                      <option value="... Silencio">... Silencio</option>
+                    </select>
+                  </label>
+                )}
+
                 <input
+                  ref={inputDialogoRef}
                   type="text"
                   placeholder="Escribe el dialogo del NPC..."
                   value={textoDialogo}
                   onChange={(e) => setTextoDialogo(e.target.value)}
                 />
-                <button type="submit" className="boton-dorado">Mostrar globo de dialogo</button>
+                <button type="submit" className="boton-dorado">Mostrar dialogo</button>
               </form>
 
               <div className="dm-form-narrador">
                 <label className="dm-campo-oscuro">
                   Area exclusiva de narracion
                   <textarea
+                    ref={textareaNarracionRef}
                     rows={3}
-                    placeholder="Describe el entorno, pistas o sucesos relevantes..."
+                    placeholder="Describe el entorno, pistas o sucesos relevantes... (Enter para enviar, Shift+Enter salto de linea)"
                     value={textoNarracion}
                     onChange={(e) => setTextoNarracion(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        if (textoNarracion.trim()) {
+                          setDialogoPublicado(null);
+                          setNarracionPublicada(textoNarracion.trim());
+                          registrarLog("DM (Narracion)", textoNarracion.trim(), "sistema");
+                          setTextoNarracion("");
+                          textareaNarracionRef.current?.focus();
+                        }
+                      }
+                    }}
                   />
                 </label>
                 <button
                   type="button"
                   className="boton-dorado"
                   onClick={() => {
-                    if (textoNarracion.trim()) setNarracionPublicada(textoNarracion.trim());
+                    if (textoNarracion.trim()) {
+                      setDialogoPublicado(null);
+                      setNarracionPublicada(textoNarracion.trim());
+                      registrarLog("DM (Narracion)", textoNarracion.trim(), "sistema");
+                      setTextoNarracion("");
+                      textareaNarracionRef.current?.focus();
+                    }
                   }}
                 >
-                  Actualizar narracion
+                  Mostrar narracion
                 </button>
+              </div>
+
+              {/* Control de reproduccion de escenografia / audio */}
+              <div className="dm-control-reproduccion">
+                <span className="sobretitulo">Control de reproduccion</span>
+                <div className="repro-botones">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (escenografiaTipo === "youtube") {
+                        enviarComandoYoutube(iframeYoutubeRef, "playVideo");
+                      } else {
+                        videoEscenaRef.current?.play();
+                      }
+                    }}
+                    title="Reproducir"
+                    aria-label="Reproducir"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="6,4 20,12 6,20" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (escenografiaTipo === "youtube") {
+                        enviarComandoYoutube(iframeYoutubeRef, "pauseVideo");
+                      } else {
+                        videoEscenaRef.current?.pause();
+                      }
+                    }}
+                    title="Pausar"
+                    aria-label="Pausar"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="6" y="4" width="4" height="16" fill="currentColor" />
+                      <rect x="14" y="4" width="4" height="16" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (escenografiaTipo === "youtube") {
+                        enviarComandoYoutube(iframeYoutubeRef, "stopVideo");
+                      } else if (videoEscenaRef.current) {
+                        videoEscenaRef.current.pause();
+                        videoEscenaRef.current.currentTime = 0;
+                      }
+                    }}
+                    title="Parar"
+                    aria-label="Parar"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="5" y="5" width="14" height="14" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className={bucleVideo ? "activo" : ""}
+                    onClick={() => setBucleVideo((v) => !v)}
+                    title="Alternar bucle"
+                    aria-label="Alternar bucle"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className="repro-volumen">
+                  <button
+                    type="button"
+                    className={muteadoVideo ? "activo" : ""}
+                    onClick={() => {
+                      const nuevoMute = !muteadoVideo;
+                      setMuteadoVideo(nuevoMute);
+                      if (escenografiaTipo === "youtube") {
+                        enviarComandoYoutube(iframeYoutubeRef, nuevoMute ? "mute" : "unMute");
+                      } else if (videoEscenaRef.current) {
+                        videoEscenaRef.current.muted = nuevoMute;
+                      }
+                    }}
+                    title={muteadoVideo ? "Activar sonido" : "Mutear audio"}
+                    aria-label={muteadoVideo ? "Activar sonido" : "Mutear audio"}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor" />
+                      {muteadoVideo ? (
+                        <path d="M23 9l-6 6M17 9l6 6" stroke="currentColor" strokeWidth="2" />
+                      ) : (
+                        <path
+                          d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        />
+                      )}
+                    </svg>
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={muteadoVideo ? 0 : volumenVideo}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setVolumenVideo(val);
+                      if (val > 0 && muteadoVideo) setMuteadoVideo(false);
+                      if (escenografiaTipo === "youtube") {
+                        enviarComandoYoutube(iframeYoutubeRef, "setVolume", [Math.round(val * 100)]);
+                        if (val === 0) enviarComandoYoutube(iframeYoutubeRef, "mute");
+                        else enviarComandoYoutube(iframeYoutubeRef, "unMute");
+                      } else if (videoEscenaRef.current) {
+                        videoEscenaRef.current.volume = val;
+                        videoEscenaRef.current.muted = val === 0;
+                      }
+                    }}
+                    aria-label="Volumen de audio"
+                  />
+                  <span>{muteadoVideo ? "0%" : `${Math.round(volumenVideo * 100)}%`}</span>
+                </div>
               </div>
             </aside>
           )}
@@ -765,7 +1147,17 @@ export default function SesionInGame({
                   <button
                     type="button"
                     className="boton-dorado"
-                    onClick={() => setTelonCerrado(true)}
+                    onClick={() => {
+                      setTelonCerrado(true);
+                      registrarLog(
+                        `DM (${perfil.nombre_usuario})`,
+                        `El DM ${perfil.nombre_usuario} termino la sesion #${numeroSesionActual} de "${campania.nombre}".`,
+                        "sistema"
+                      );
+                      if (typeof onCerrarSesionCampania === "function") {
+                        onCerrarSesionCampania();
+                      }
+                    }}
                   >
                     Cerrar tablero con telon
                   </button>
@@ -940,15 +1332,27 @@ export default function SesionInGame({
         </header>
 
         <ul className="panel-logs-lista">
-          {logsInteraccion.map((log) => (
-            <li className={`log-item tipo-${log.tipo}`} key={log.id}>
-              <div className="log-meta">
-                <strong>{log.autor}</strong>
-                <span>{log.hora}</span>
-              </div>
-              <p>{log.mensaje}</p>
-            </li>
-          ))}
+          {logsInteraccion.map((log, idx) => {
+            const sesionLog = log.sesion || 1;
+            const anterior = logsInteraccion[idx - 1];
+            const mostrarSeparador = idx === 0 || (anterior?.sesion || 1) !== sesionLog;
+            return (
+              <li key={log.id} className="log-wrapper">
+                {mostrarSeparador && (
+                  <div className="log-separador-sesion">
+                    <span>Sesion #{sesionLog}</span>
+                  </div>
+                )}
+                <div className={`log-item tipo-${log.tipo}`}>
+                  <div className="log-meta">
+                    <strong>{log.autor}</strong>
+                    <span>{log.hora}</span>
+                  </div>
+                  <p>{log.mensaje}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </aside>
 

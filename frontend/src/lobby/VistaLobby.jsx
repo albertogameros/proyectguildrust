@@ -38,17 +38,7 @@ const datosIniciales = {
         "Libertad de trasfondo. Se permite cualquier raza del manual base.",
     },
   ],
-  personajes: [
-    {
-      id: "pj-1",
-      nombre: "Lira del Norte",
-      raza: "Elfo",
-      clase: "Explorador",
-      nivel: "3",
-      imagenUrl: "",
-      trasfondo: "Rastreadora de las tierras heladas en busca de una reliquia perdida.",
-    },
-  ],
+  personajes: [],
   mapas: [],
   npcs: [],
   objetos: [],
@@ -216,6 +206,9 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
         ...formulario,
         id: `${clave}-${Date.now()}`,
         ...(clave === "campanias" ? { dm: perfil.nombre_usuario } : {}),
+        ...(clave === "personajes"
+          ? { propietario: perfil.nombre_usuario, propietarioId: perfil.id }
+          : {}),
       };
       return {
         ...anterior,
@@ -247,6 +240,7 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
   ].filter((item) => !item.soloDm || esDm);
 
   function iniciarPartidaCampania(campania) {
+    if (!esDm || campania.dm !== perfil.nombre_usuario) return;
     const actualizada = { ...campania, estado: "INICIADA" };
     setDatos((anterior) => ({
       ...anterior,
@@ -255,6 +249,17 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
       ),
     }));
     setSesionActivaCampania(actualizada);
+  }
+
+  function finalizarSesionCampania(idCampania) {
+    setDatos((anterior) => ({
+      ...anterior,
+      campanias: anterior.campanias.map((c) =>
+        c.id === idCampania
+          ? { ...c, sesion: (Number(c.sesion) || 1) + 1, estado: "EN ESPERA" }
+          : c
+      ),
+    }));
   }
 
   function solicitarEntrarCampania(campania) {
@@ -321,6 +326,7 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
           (n) => !n.campania || n.campania === sesionActivaCampania.nombre
         )}
         personajes={datos.personajes || []}
+        onCerrarSesionCampania={() => finalizarSesionCampania(sesionActivaCampania.id)}
         onSalirSesion={() => setSesionActivaCampania(null)}
       />
     );
@@ -437,6 +443,9 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
                         {campania.estado}
                       </span>
                       <span className="etiqueta-cupo">{campania.jugadores} JUGADORES</span>
+                      <span className="etiqueta-estado espera">
+                        SESION #{Number(campania.sesion) || 1}
+                      </span>
                       {campania.privacidad === "privada" && (
                         <span className="etiqueta-estado espera">PRIVADA</span>
                       )}
@@ -527,7 +536,15 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
               titulo={configActual.titulo}
               subtitulo={configActual.subtitulo}
               campos={configActual.campos}
-              registros={datos[seccionActiva] || []}
+              registros={
+                seccionActiva === "personajes"
+                  ? (datos.personajes || []).filter(
+                      (p) => !p.propietario || p.propietario === perfil.nombre_usuario
+                    )
+                  : seccionActiva === "campanias"
+                    ? (datos.campanias || []).filter((c) => c.dm === perfil.nombre_usuario)
+                    : datos[seccionActiva] || []
+              }
               modoVista={
                 seccionActiva === "personajes"
                   ? "fichas"

@@ -10,6 +10,8 @@ pub struct Campania {
     pub descripcion: String,
     /// Estatus automatico: "EN ESPERA" hasta que el DM inicia la partida ("INICIADA").
     pub estado: String,
+    /// Numero de sesion actual de la campana (se incrementa +1 al cerrar sesion).
+    pub sesion: i32,
     /// Dificultad de 0 (Principiantes) a 5 (Experto).
     pub dificultad: u8,
     pub reglamento: String,
