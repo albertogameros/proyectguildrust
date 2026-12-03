@@ -38,9 +38,11 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   isolation: isolate;
   background-color: var(--tinta);
   background-image:
-    linear-gradient(90deg, transparent 49.8%, rgba(12, 10, 8, 0.18) 50%, transparent 50.2%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 5px),
-    radial-gradient(ellipse at 50% 20%, #46382b 0%, #30281f 42%, #211d17 82%);
+    radial-gradient(ellipse at 50% 20%, rgba(70, 56, 43, 0.72) 0%, rgba(48, 40, 31, 0.86) 46%, rgba(25, 20, 15, 0.96) 85%),
+    url("../../assets/img/UI/Dark_Ship_Albedo.jpg");
+  background-size: cover, 420px 420px;
+  background-position: center, center;
+  background-repeat: no-repeat, repeat;
 }
 
 .escena::before, .escena::after {
@@ -157,7 +159,12 @@ h1 {
   padding: 25px 28px 20px;
   border: 1px solid var(--borde);
   border-top-color: rgba(211, 167, 98, 0.42);
-  background: linear-gradient(145deg, rgba(59, 48, 37, 0.94), rgba(39, 33, 26, 0.96));
+  background-color: #2b231b;
+  background-image:
+    linear-gradient(145deg, rgba(59, 48, 37, 0.9), rgba(34, 28, 22, 0.94)),
+    url("../../assets/img/UI/plywood_real_s625_seamless.png");
+  background-size: cover, 260px 260px;
+  background-blend-mode: normal, multiply;
   box-shadow: 0 26px 70px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.025);
 }
 
@@ -252,7 +259,12 @@ h1 {
   padding: 22px;
   border: 1px solid var(--borde);
   border-top-color: rgba(211, 167, 98, 0.42);
-  background: linear-gradient(145deg, rgba(59, 48, 37, 0.94), rgba(39, 33, 26, 0.96));
+  background-color: #2b231b;
+  background-image:
+    linear-gradient(145deg, rgba(59, 48, 37, 0.9), rgba(34, 28, 22, 0.94)),
+    url("../../assets/img/UI/plywood_real_s625_seamless.png");
+  background-size: cover, 260px 260px;
+  background-blend-mode: normal, multiply;
 }
 
 .perfil-insignia { width: 52px; height: 58px; font-size: 15px; }
@@ -260,6 +272,39 @@ h1 {
 .perfil-listo h2 { margin: 0; font-size: 22px; }
 .boton-secundario { margin-left: auto; padding: 9px 11px; border: 1px solid var(--borde); background: transparent; color: var(--apagado); font-size: 11px; cursor: pointer; }
 .boton-secundario:hover { border-color: var(--bronce); color: var(--pergamino); }
+
+.panel-salon {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-top-color: rgba(211, 167, 98, 0.42);
+  background-color: #2b231b;
+  background-image:
+    linear-gradient(145deg, rgba(59, 48, 37, 0.9), rgba(34, 28, 22, 0.94)),
+    url("../../assets/img/UI/plywood_real_s625_seamless.png");
+  background-size: cover, 260px 260px;
+  background-blend-mode: normal, multiply;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.025);
+}
+
+.salon-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.salon-encabezado .etiqueta { margin-bottom: 6px; }
+.salon-encabezado h2 { margin: 0; font-size: 22px; }
+.salon-descripcion { margin: 0; color: var(--apagado); font-size: 13px; line-height: 1.5; }
+
+.salon-acciones {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.salon-acciones .boton-secundario { margin-left: 0; }
 
 .pie {
   min-height: 58px;
@@ -298,4 +343,59 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+.perfiles-guardados {
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border: 1px solid var(--borde);
+  border-top-color: rgba(211, 167, 98, 0.42);
+  background: linear-gradient(145deg, rgba(59, 48, 37, 0.9), rgba(34, 28, 22, 0.94));
+}
+
+.lista-perfiles-guardados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.item-perfil-guardado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(238, 230, 212, 0.14);
+  background: rgba(21, 19, 16, 0.4);
+}
+
+.btn-elegir-perfil {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pergamino);
+  text-align: left;
+  cursor: pointer;
+}
+
+.perfil-guardado-texto {
+  display: grid;
+  gap: 2px;
+}
+
+.perfil-guardado-texto strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.perfil-guardado-texto small {
+  color: var(--apagado);
+  font-size: 11px;
 }

@@ -1,0 +1,998 @@
+import { useRef, useState } from "react";
+import HojaPersonajeDnd5e from "../lobby/HojaPersonajeDnd5e";
+import VentanaFlotanteMovible from "./VentanaFlotanteMovible";
+import "./ingame.scss";
+
+const ETAPAS = ["Prologo", "Narrador", "Mundo/Combate", "Epilogo"];
+
+const EFECTOS_PROLOGO = ["Ninguno", "Destello suave", "Neblina", "Lluvia", "Pulso calido"];
+const SONIDOS_PROLOGO = ["Silencio", "Viento en cripta", "Lluvia", "Taberna", "Tambores de guerra"];
+const ANIMACIONES_TELON = [
+  { id: "telon_clasico", etiqueta: "Telon clasico (cortinas)" },
+  { id: "desvanecer", etiqueta: "Desvanecer a negro" },
+  { id: "cierre_libro", etiqueta: "Cierre de libro" },
+];
+
+export default function SesionInGame({
+  campania,
+  perfil,
+  mapas = [],
+  npcs = [],
+  personajes = [],
+  onSalirSesion,
+}) {
+  const esDm = perfil.rol === "director_juego";
+  const [indiceEtapa, setIndiceEtapa] = useState(0);
+  const etapaActual = ETAPAS[indiceEtapa];
+
+  // --- PROLOGO: Diapositivas, efectos y sonido ---
+  const [diapositivas, setDiapositivas] = useState([]);
+  const [diapositivaActivaId, setDiapositivaActivaId] = useState(null);
+  const [nuevaDiapoTitulo, setNuevaDiapoTitulo] = useState("");
+  const [nuevaDiapoUrl, setNuevaDiapoUrl] = useState("");
+  const [nuevaDiapoTipo, setNuevaDiapoTipo] = useState("imagen");
+  const [efectoPrologo, setEfectoPrologo] = useState("Ninguno");
+  const [sonidoPrologo, setSonidoPrologo] = useState("Silencio");
+
+  // --- NARRADOR: Novela visual ---
+  const [npcsEnEscenaIds, setNpcsEnEscenaIds] = useState([]);
+  const [npcHablanteId, setNpcHablanteId] = useState("");
+  const [textoDialogo, setTextoDialogo] = useState("");
+  const [dialogoPublicado, setDialogoPublicado] = useState(null);
+  const [textoNarracion, setTextoNarracion] = useState("");
+  const [narracionPublicada, setNarracionPublicada] = useState(
+    campania.descripcion || "La sesion ha comenzado..."
+  );
+
+  // --- MUNDO / COMBATE: Mapa, zoom, pan, rotacion y fichas ---
+  const [mapaSeleccionadoId, setMapaSeleccionadoId] = useState(mapas[0]?.id || "");
+  const mapaActual = mapas.find((m) => m.id === mapaSeleccionadoId) || mapas[0] || null;
+  const [zoom, setZoom] = useState(1.0);
+  const [rotacion, setRotacion] = useState(0);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [arrastrandoMapa, setArrastrandoMapa] = useState(false);
+  const [fichaArrastrada, setFichaArrastrada] = useState(null);
+
+  const [fichasEscena, setFichasEscena] = useState(() => {
+    const inicialesPj = (personajes.length > 0
+      ? personajes
+      : [{ id: "pj-local", nombre: perfil.nombre_usuario, imagenUrl: "" }]
+    ).map((pj, idx) => ({
+      id: `pj-${pj.id}`,
+      tipo: "jugador",
+      propietario: perfil.nombre_usuario,
+      nombre: pj.nombre,
+      imagenUrl: pj.imagenUrl || "",
+      x: 25 + idx * 10,
+      y: 65,
+      enEscena: true,
+    }));
+
+    const inicialesNpc = (mapaActual?.npcsEnMapa || npcs.slice(0, 3)).map((n, idx) => ({
+      id: `npc-${n.npcId || n.id}`,
+      tipo: "npc",
+      nombre: n.nombre,
+      imagenUrl: n.imagenUrl || "",
+      x: n.x ?? 55 + idx * 10,
+      y: n.y ?? 35,
+      oculto: Boolean(n.oculto),
+      enEscena: true,
+    }));
+
+    return [...inicialesPj, ...inicialesNpc];
+  });
+
+  // --- EPILOGO: Telon ---
+  const [tipoTelon, setTipoTelon] = useState("telon_clasico");
+  const [telonCerrado, setTelonCerrado] = useState(false);
+
+  // --- BARRA INFERIOR INGAME: Habla del jugador, ventanas movibles y hoja con aprobacion DM ---
+  const [textoHablaJugador, setTextoHablaJugador] = useState("");
+  const [ultimoMensajeJugador, setUltimoMensajeJugador] = useState(null);
+  const [ventanaMonedasAbierta, setVentanaMonedasAbierta] = useState(false);
+  const [ventanaInventarioAbierta, setVentanaInventarioAbierta] = useState(false);
+  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const [personajeActivo, setPersonajeActivo] = useState(
+    () =>
+      personajes[0] || {
+        id: "pj-local",
+        nombre: perfil.nombre_usuario,
+        raza: "Humano",
+        clase: "Guerrero",
+        nivel: "1",
+        fuerza: 14,
+        destreza: 12,
+        constitucion: 13,
+        inteligencia: 10,
+        sabiduria: 11,
+        carisma: 10,
+        monedas: { pc: 0, pp: 10, pe: 0, po: 15, ppt: 0 },
+        inventario: [
+          { id: "inv-1", nombre: "Pocion de Curacion", cantidad: 2, peso: 0.5, equipado: false },
+          { id: "inv-2", nombre: "Espada Larga", cantidad: 1, peso: 3, equipado: true },
+        ],
+      }
+  );
+  const [solicitudesHoja, setSolicitudesHoja] = useState([]);
+  const [revisandoSolicitud, setRevisandoSolicitud] = useState(null);
+  const [avisoHoja, setAvisoHoja] = useState("");
+  const [panelLogsAbierto, setPanelLogsAbierto] = useState(false);
+  const [logsInteraccion, setLogsInteraccion] = useState(() => [
+    {
+      id: `log-init-${Date.now()}`,
+      hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+      autor: "Sistema",
+      tipo: "sistema",
+      mensaje: `Sesion iniciada para "${campania.nombre}".`,
+    },
+  ]);
+
+  function registrarLog(autor, mensaje, tipo = "accion") {
+    const hora = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    setLogsInteraccion((prev) => [
+      { id: `log-${Date.now()}-${Math.random()}`, hora, autor, tipo, mensaje },
+      ...prev,
+    ]);
+  }
+
+  const lienzoRef = useRef(null);
+  const inicioPanRef = useRef(null);
+
+  const diapositivaActiva = diapositivas.find((d) => d.id === diapositivaActivaId) || null;
+
+  function agregarDiapositiva(evento) {
+    evento.preventDefault();
+    if (!nuevaDiapoUrl.trim()) return;
+    const nueva = {
+      id: `diapo-${Date.now()}`,
+      titulo: nuevaDiapoTitulo.trim() || "Diapositiva",
+      url: nuevaDiapoUrl.trim(),
+      tipo: nuevaDiapoTipo,
+    };
+    setDiapositivas((prev) => [...prev, nueva]);
+    setDiapositivaActivaId(nueva.id);
+    setNuevaDiapoTitulo("");
+    setNuevaDiapoUrl("");
+  }
+
+  function subirArchivoDiapositiva(evento) {
+    const archivo = evento.target.files?.[0];
+    if (!archivo) return;
+    const esVideo = archivo.type.startsWith("video/");
+    const lector = new FileReader();
+    lector.onload = () => {
+      if (typeof lector.result === "string") {
+        const nueva = {
+          id: `diapo-${Date.now()}`,
+          titulo: archivo.name,
+          url: lector.result,
+          tipo: esVideo ? "video" : "imagen",
+        };
+        setDiapositivas((prev) => [...prev, nueva]);
+        setDiapositivaActivaId(nueva.id);
+      }
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  function alternarNpcEscenaNarrador(id) {
+    setNpcsEnEscenaIds((prev) => {
+      if (prev.includes(id)) {
+        if (npcHablanteId === id) setNpcHablanteId("");
+        return prev.filter((item) => item !== id);
+      }
+      if (prev.length >= 5) return prev;
+      setNpcHablanteId(id);
+      return [...prev, id];
+    });
+  }
+
+  function publicarDialogo(evento) {
+    evento.preventDefault();
+    if (!textoDialogo.trim()) return;
+    const npc = npcs.find((n) => n.id === npcHablanteId);
+    const nombreHablante = npc?.nombre || "Voz misteriosa";
+    setDialogoPublicado({
+      npcId: npcHablanteId,
+      nombre: nombreHablante,
+      texto: textoDialogo.trim(),
+    });
+    registrarLog(`DM (${nombreHablante})`, `"${textoDialogo.trim()}"`, "dialogo");
+    setTextoDialogo("");
+  }
+
+  function manejarWheelMapa(evento) {
+    evento.preventDefault();
+    const delta = evento.deltaY < 0 ? 0.5 : -0.5;
+    setZoom((z) => Math.max(0.5, Math.min(8.0, Number((z + delta).toFixed(1)))));
+  }
+
+  function iniciarPan(evento) {
+    if (evento.button !== 0 || fichaArrastrada) return;
+    setArrastrandoMapa(true);
+    inicioPanRef.current = {
+      mouseX: evento.clientX,
+      mouseY: evento.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+  }
+
+  function moverEnMapa(evento) {
+    if (fichaArrastrada && lienzoRef.current) {
+      const rect = lienzoRef.current.getBoundingClientRect();
+      const x = Math.max(2, Math.min(98, ((evento.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(4, Math.min(96, ((evento.clientY - rect.top) / rect.height) * 100));
+      setFichasEscena((prev) =>
+        prev.map((f) =>
+          f.id === fichaArrastrada
+            ? { ...f, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) }
+            : f
+        )
+      );
+      return;
+    }
+    if (!arrastrandoMapa || !inicioPanRef.current) return;
+    const dx = evento.clientX - inicioPanRef.current.mouseX;
+    const dy = evento.clientY - inicioPanRef.current.mouseY;
+    setPan({ x: inicioPanRef.current.panX + dx, y: inicioPanRef.current.panY + dy });
+  }
+
+  function terminarInteraccionMapa() {
+    setFichaArrastrada(null);
+    setArrastrandoMapa(false);
+    inicioPanRef.current = null;
+  }
+
+  function alternarFichaEnEscena(idFicha) {
+    if (!esDm) return;
+    setFichasEscena((prev) =>
+      prev.map((f) => (f.id === idFicha ? { ...f, enEscena: !f.enEscena } : f))
+    );
+  }
+
+  function enviarHablaJugador(evento) {
+    evento.preventDefault();
+    if (!textoHablaJugador.trim()) return;
+    const autor = personajeActivo.nombre || perfil.nombre_usuario;
+    setUltimoMensajeJugador({
+      autor,
+      texto: textoHablaJugador.trim(),
+    });
+    registrarLog(autor, `"${textoHablaJugador.trim()}"`, "dialogo");
+    setTextoHablaJugador("");
+  }
+
+  function manejarGuardarHojaInGame(propuesto) {
+    if (esDm) {
+      setPersonajeActivo(propuesto);
+      setAvisoHoja("Cambios aplicados directamente (DM).");
+      return;
+    }
+
+    // Calcular diferencias entre hoja actual y propuesta para revision del DM (verde/rojo)
+    const camposRevisables = [
+      ["nivel", "Nivel"],
+      ["alineamiento", "Alineamiento"],
+      ["trasfondoTipo", "Trasfondo"],
+      ["ca", "CA"],
+      ["pgMax", "PG Maximos"],
+      ["pgActual", "PG Actuales"],
+      ["pgTemp", "PG Temporales"],
+      ["armaduraTexto", "Armadura y escudo"],
+      ["armasTexto", "Armas y ataques"],
+      ["conjurosTexto", "Conjuros y rasgos"],
+    ];
+
+    const cambios = [];
+    for (const [clave, etiqueta] of camposRevisables) {
+      const antes = String(personajeActivo[clave] ?? "");
+      const despues = String(propuesto[clave] ?? "");
+      if (antes !== despues) {
+        cambios.push({ clave, etiqueta, antes: antes || "(vacio)", despues: despues || "(vacio)" });
+      }
+    }
+
+    if (cambios.length === 0) {
+      setAvisoHoja("No se detectaron cambios nuevos para enviar al DM.");
+      return;
+    }
+
+    setSolicitudesHoja((prev) => [
+      {
+        id: `sol-${Date.now()}`,
+        jugador: perfil.nombre_usuario,
+        personajeNombre: personajeActivo.nombre,
+        cambios,
+        propuesto,
+      },
+      ...prev,
+    ]);
+    setAvisoHoja("Solicitud de cambios enviada al DM para aprobacion.");
+    setHojaAbierta(false);
+  }
+
+  function aprobarSolicitudHoja(solicitud) {
+    setPersonajeActivo(solicitud.propuesto);
+    setSolicitudesHoja((prev) => prev.filter((s) => s.id !== solicitud.id));
+    setRevisandoSolicitud(null);
+  }
+
+  function rechazarSolicitudHoja(idSolicitud) {
+    setSolicitudesHoja((prev) => prev.filter((s) => s.id !== idSolicitud));
+    setRevisandoSolicitud(null);
+  }
+
+  return (
+    <div className="ingame-contenedor">
+      {/* Barra superior de sesion */}
+      <header className="ingame-barra">
+        <div className="ingame-titulo">
+          <span className="etiqueta-estado iniciada">EN VIVO</span>
+          <div>
+            <h2>{campania.nombre}</h2>
+            <small>
+              {campania.edicion || "D&D 5e"} · Etapa actual: <strong>{etapaActual}</strong>
+            </small>
+          </div>
+        </div>
+
+        {/* Control de estatus tipo slider (solo DM) */}
+        {esDm && (
+          <div className="ingame-slider-estatus">
+            <div className="slider-etiquetas">
+              {ETAPAS.map((etapa, idx) => (
+                <button
+                  type="button"
+                  key={etapa}
+                  className={indiceEtapa === idx ? "activa" : ""}
+                  onClick={() => {
+                    setIndiceEtapa(idx);
+                    if (idx !== 3) setTelonCerrado(false);
+                    registrarLog("DM", `Cambio de etapa a ${etapa}.`, "sistema");
+                  }}
+                >
+                  {etapa}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={3}
+              step={1}
+              value={indiceEtapa}
+              onChange={(e) => {
+                const nuevo = Number(e.target.value);
+                setIndiceEtapa(nuevo);
+                if (nuevo !== 3) setTelonCerrado(false);
+              }}
+              aria-label="Control de estatus de la sesion"
+            />
+          </div>
+        )}
+
+        <div className="ingame-acciones-barra-top">
+          {esDm && solicitudesHoja.length > 0 && (
+            <button
+              type="button"
+              className="boton-dorado"
+              onClick={() => setRevisandoSolicitud(solicitudesHoja[0])}
+            >
+              Cambios de hoja ({solicitudesHoja.length})
+            </button>
+          )}
+          <button type="button" className="boton-secundario" onClick={onSalirSesion}>
+            Volver al lobby
+          </button>
+        </div>
+      </header>
+
+      {ultimoMensajeJugador && (
+        <div className="globo-habla-jugador" role="status">
+          <strong>{ultimoMensajeJugador.autor} dice:</strong> &quot;{ultimoMensajeJugador.texto}&quot;
+        </div>
+      )}
+
+      {avisoHoja && (
+        <div className="aviso-hoja-ingame" role="status">
+          <span>{avisoHoja}</span>
+          <button type="button" onClick={() => setAvisoHoja("")}>&times;</button>
+        </div>
+      )}
+
+      {/* ETAPA 0: PROLOGO */}
+      {etapaActual === "Prologo" && (
+        <section className={`ingame-prologo efecto-${efectoPrologo.toLowerCase().replace(/\s+/g, "-")}`}>
+          <div className="prologo-pantalla">
+            {diapositivaActiva ? (
+              <div className="prologo-diapositiva">
+                {diapositivaActiva.tipo === "video" ? (
+                  <video src={diapositivaActiva.url} controls autoPlay loop />
+                ) : (
+                  <img src={diapositivaActiva.url} alt={diapositivaActiva.titulo} />
+                )}
+                <p className="prologo-pie-diapo">{diapositivaActiva.titulo}</p>
+              </div>
+            ) : (
+              <p className="prologo-negro-texto">
+                {esDm
+                  ? "Pantalla en negro para los jugadores. Selecciona o agrega una diapositiva."
+                  : "El telon esta por levantarse..."}
+              </p>
+            )}
+            {sonidoPrologo !== "Silencio" && (
+              <span className="prologo-badge-sonido">Sonido activo: {sonidoPrologo}</span>
+            )}
+          </div>
+
+          {esDm && (
+            <aside className="ingame-panel-dm">
+              <h3>Control de Diapositivas (DM)</h3>
+              <form className="dm-form-diapo" onSubmit={agregarDiapositiva}>
+                <input
+                  type="text"
+                  placeholder="Titulo de diapositiva"
+                  value={nuevaDiapoTitulo}
+                  onChange={(e) => setNuevaDiapoTitulo(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="URL de imagen / video"
+                  value={nuevaDiapoUrl}
+                  onChange={(e) => setNuevaDiapoUrl(e.target.value)}
+                />
+                <select value={nuevaDiapoTipo} onChange={(e) => setNuevaDiapoTipo(e.target.value)}>
+                  <option value="imagen">Imagen / Animacion</option>
+                  <option value="video">Video</option>
+                </select>
+                <button type="submit" className="boton-dorado">Proyectar</button>
+              </form>
+
+              <label className="dnd-subir-archivo">
+                <span>Subir archivo local</span>
+                <small>Imagen, GIF o video corto</small>
+                <input type="file" accept="image/*,video/*" onChange={subirArchivoDiapositiva} />
+              </label>
+
+              <div className="dm-diapos-lista">
+                <button
+                  type="button"
+                  className={`camp-chip ${!diapositivaActivaId ? "activo" : ""}`}
+                  onClick={() => setDiapositivaActivaId(null)}
+                >
+                  Pantalla en negro
+                </button>
+                {diapositivas.map((d) => (
+                  <button
+                    type="button"
+                    key={d.id}
+                    className={`camp-chip ${diapositivaActivaId === d.id ? "activo" : ""}`}
+                    onClick={() => setDiapositivaActivaId(d.id)}
+                  >
+                    {d.titulo}
+                  </button>
+                ))}
+              </div>
+
+              <div className="camp-grid-2">
+                <label className="dm-campo-oscuro">
+                  Efecto visual
+                  <select value={efectoPrologo} onChange={(e) => setEfectoPrologo(e.target.value)}>
+                    {EFECTOS_PROLOGO.map((ef) => <option key={ef} value={ef}>{ef}</option>)}
+                  </select>
+                </label>
+                <label className="dm-campo-oscuro">
+                  Efecto de sonido
+                  <select value={sonidoPrologo} onChange={(e) => setSonidoPrologo(e.target.value)}>
+                    {SONIDOS_PROLOGO.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
+              </div>
+            </aside>
+          )}
+        </section>
+      )}
+
+      {/* ETAPA 1: NARRADOR (Novela visual) */}
+      {etapaActual === "Narrador" && (
+        <section className="ingame-narrador">
+          <div className="narrador-escenario">
+            <div className={`narrador-npcs-fila cantidad-${npcsEnEscenaIds.length}`}>
+              {npcs
+                .filter((n) => npcsEnEscenaIds.includes(n.id))
+                .map((npc) => {
+                  const enfocado = npcHablanteId === npc.id;
+                  return (
+                    <div
+                      className={`narrador-npc-personaje ${enfocado ? "enfocado" : ""}`}
+                      key={npc.id}
+                      onClick={() => esDm && setNpcHablanteId(npc.id)}
+                    >
+                      {dialogoPublicado && dialogoPublicado.npcId === npc.id && (
+                        <div className="globo-dialogo">
+                          <strong>{npc.nombre}:</strong>
+                          <p>{dialogoPublicado.texto}</p>
+                        </div>
+                      )}
+                      <div className="narrador-npc-retrato">
+                        {npc.imagenUrl ? (
+                          <img src={npc.imagenUrl} alt={npc.nombre} draggable={false} />
+                        ) : (
+                          <span>{npc.nombre.slice(0, 2).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <span className="narrador-npc-etiqueta">{npc.nombre}</span>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {dialogoPublicado && !npcsEnEscenaIds.includes(dialogoPublicado.npcId) && (
+              <div className="globo-dialogo globo-central">
+                <strong>{dialogoPublicado.nombre}:</strong>
+                <p>{dialogoPublicado.texto}</p>
+              </div>
+            )}
+
+            <div className="narrador-caja-historia">
+              <span className="sobretitulo">Narracion del DM</span>
+              <p>{narracionPublicada}</p>
+            </div>
+          </div>
+
+          {esDm && (
+            <aside className="ingame-panel-dm">
+              <h3>Control de Narrador (Novela visual)</h3>
+              <div className="dm-npcs-cabecera">
+                <span>NPCs en escena</span>
+                <strong>{npcsEnEscenaIds.length} / 5</strong>
+              </div>
+              <div className="dm-npcs-scroll">
+                {npcs.length === 0 ? (
+                  <p className="flotante-vacio">No hay NPCs creados en esta campania.</p>
+                ) : (
+                  npcs.map((n) => {
+                    const activo = npcsEnEscenaIds.includes(n.id);
+                    const limiteAlcanzado = !activo && npcsEnEscenaIds.length >= 5;
+                    return (
+                      <button
+                        type="button"
+                        key={n.id}
+                        disabled={limiteAlcanzado}
+                        className={`dm-npc-fila-btn ${activo ? "activo" : ""}`}
+                        onClick={() => alternarNpcEscenaNarrador(n.id)}
+                      >
+                        <span>{n.nombre}</span>
+                        <small>{activo ? "En escena" : "Agregar"}</small>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <form className="dm-form-narrador" onSubmit={publicarDialogo}>
+                <label className="dm-campo-oscuro">
+                  Hablar como NPC (Globo de dialogo)
+                  <select value={npcHablanteId} onChange={(e) => setNpcHablanteId(e.target.value)}>
+                    <option value="">Voz en off / Sin NPC</option>
+                    {npcs.map((n) => (
+                      <option key={n.id} value={n.id}>{n.nombre}</option>
+                    ))}
+                  </select>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Escribe el dialogo del NPC..."
+                  value={textoDialogo}
+                  onChange={(e) => setTextoDialogo(e.target.value)}
+                />
+                <button type="submit" className="boton-dorado">Mostrar globo de dialogo</button>
+              </form>
+
+              <div className="dm-form-narrador">
+                <label className="dm-campo-oscuro">
+                  Area exclusiva de narracion
+                  <textarea
+                    rows={3}
+                    placeholder="Describe el entorno, pistas o sucesos relevantes..."
+                    value={textoNarracion}
+                    onChange={(e) => setTextoNarracion(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="boton-dorado"
+                  onClick={() => {
+                    if (textoNarracion.trim()) setNarracionPublicada(textoNarracion.trim());
+                  }}
+                >
+                  Actualizar narracion
+                </button>
+              </div>
+            </aside>
+          )}
+        </section>
+      )}
+
+      {/* ETAPA 2: MUNDO / COMBATE */}
+      {etapaActual === "Mundo/Combate" && (
+        <section className="ingame-mundo">
+          <div className="mundo-barra-controles">
+            {esDm && mapas.length > 0 && (
+              <select
+                value={mapaActual?.id || ""}
+                onChange={(e) => setMapaSeleccionadoId(e.target.value)}
+              >
+                {mapas.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nombre}</option>
+                ))}
+              </select>
+            )}
+            <div className="mapa-grupo-ctrl">
+              <button type="button" onClick={() => setZoom((z) => Math.max(0.5, z - 0.5))}>-</button>
+              <strong>x{zoom.toFixed(1)}</strong>
+              <button type="button" onClick={() => setZoom((z) => Math.min(8.0, z + 0.5))}>+</button>
+              <button type="button" onClick={() => { setZoom(1.0); setPan({ x: 0, y: 0 }); }}>x1.0</button>
+              <button type="button" onClick={() => setRotacion((r) => (r + 90) % 360)}>Rotar 90°</button>
+            </div>
+          </div>
+
+          <div className="mundo-espacio-trabajo">
+            <div
+              className={`mundo-visor ${arrastrandoMapa ? "arrastrando" : ""}`}
+              onWheel={manejarWheelMapa}
+              onPointerDown={iniciarPan}
+              onPointerMove={moverEnMapa}
+              onPointerUp={terminarInteraccionMapa}
+              onPointerLeave={terminarInteraccionMapa}
+            >
+              <div
+                ref={lienzoRef}
+                className="mapa-lienzo-interactivo"
+                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+              >
+                <div className="mapa-capa-imagen" style={{ transform: `rotate(${rotacion}deg)` }}>
+                  {mapaActual?.imagenUrl ? (
+                    <img src={mapaActual.imagenUrl} alt={mapaActual.nombre} className="mapa-lienzo-img" />
+                  ) : (
+                    <div className="mapa-lienzo-vacio">
+                      {mapaActual ? mapaActual.nombre : "Sin mapa cargado en la campania"}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mapa-capa-fichas">
+                  {fichasEscena
+                    .filter((f) => f.enEscena && (esDm || !f.oculto))
+                    .map((ficha) => {
+                      const puedeMover =
+                        esDm ||
+                        (ficha.tipo === "jugador" && ficha.propietario === perfil.nombre_usuario);
+                      return (
+                        <div
+                          key={ficha.id}
+                          className={`ficha-npc-mapa ${ficha.oculto ? "oculto" : ""} ${
+                            ficha.tipo === "jugador" ? "ficha-jugador-ingame" : ""
+                          }`}
+                          style={{
+                            left: `${ficha.x}%`,
+                            top: `${ficha.y}%`,
+                            cursor: puedeMover ? "grab" : "default",
+                          }}
+                          onPointerDown={(e) => {
+                            if (!puedeMover || e.button !== 0) return;
+                            e.stopPropagation();
+                            setFichaArrastrada(ficha.id);
+                          }}
+                          title={
+                            puedeMover
+                              ? `${ficha.nombre} (arrastra para mover)`
+                              : `${ficha.nombre} (solo el DM o su dueno puede moverlo)`
+                          }
+                        >
+                          <span className="ficha-npc-nombre">{ficha.nombre}</span>
+                          <div className="ficha-npc-circulo">
+                            {ficha.imagenUrl ? (
+                              <img src={ficha.imagenUrl} alt={ficha.nombre} draggable={false} />
+                            ) : (
+                              <span>{ficha.nombre.slice(0, 2).toUpperCase()}</span>
+                            )}
+                            <span className="ficha-capa-protectora" aria-hidden="true" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </div>
+
+            {/* Area fuera del mapa exclusiva para el DM: sacar / meter NPCs sin eliminarlos */}
+            {esDm && (
+              <aside className="mundo-zona-fuera-dm">
+                <h4>Area fuera del mapa (Solo DM)</h4>
+                <small>Saca o devuelve NPCs a la escena sin eliminarlos.</small>
+                <ul>
+                  {fichasEscena
+                    .filter((f) => f.tipo === "npc")
+                    .map((npc) => (
+                      <li key={npc.id}>
+                        <span>{npc.nombre}</span>
+                        <button
+                          type="button"
+                          className={`camp-chip ${npc.enEscena ? "activo" : ""}`}
+                          onClick={() => alternarFichaEnEscena(npc.id)}
+                        >
+                          {npc.enEscena ? "Sacar de escena" : "Meter al mapa"}
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </aside>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ETAPA 3: EPILOGO */}
+      {etapaActual === "Epilogo" && (
+        <section className={`ingame-epilogo telon-${tipoTelon} ${telonCerrado ? "cerrado" : ""}`}>
+          <div className="telon-izquierdo" aria-hidden="true" />
+          <div className="telon-derecho" aria-hidden="true" />
+
+          <div className="epilogo-contenido">
+            {!telonCerrado ? (
+              esDm ? (
+                <div className="epilogo-panel-dm">
+                  <h3>Epilogo — Cierre de sesion</h3>
+                  <p>Selecciona la animacion de telon para cerrar el tablero para todos.</p>
+                  <div className="camp-chips">
+                    {ANIMACIONES_TELON.map((a) => (
+                      <button
+                        type="button"
+                        key={a.id}
+                        className={`camp-chip ${tipoTelon === a.id ? "activo" : ""}`}
+                        onClick={() => setTipoTelon(a.id)}
+                      >
+                        {a.etiqueta}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="boton-dorado"
+                    onClick={() => setTelonCerrado(true)}
+                  >
+                    Cerrar tablero con telon
+                  </button>
+                </div>
+              ) : (
+                <p className="prologo-negro-texto">
+                  El Director de Juego esta preparando el epilogo de la sesion...
+                </p>
+              )
+            ) : (
+              <div className="epilogo-fin">
+                <h2>Fin de la sesion</h2>
+                <p>Gracias por participar en {campania.nombre}.</p>
+                <button type="button" className="boton-dorado" onClick={onSalirSesion}>
+                  Salir de la sesion
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* BARRA GENERAL INFERIOR INGAME */}
+      <footer className="ingame-barra-inferior">
+        <div className="barra-inferior-info">
+          <span className="barra-pj-badge">{personajeActivo.nombre}</span>
+        </div>
+
+        <form className="barra-habla-form" onSubmit={enviarHablaJugador}>
+          <input
+            type="text"
+            placeholder={`Hablar como ${personajeActivo.nombre}...`}
+            value={textoHablaJugador}
+            onChange={(e) => setTextoHablaJugador(e.target.value)}
+          />
+          <button type="submit" className="boton-dorado">
+            Hablar
+          </button>
+        </form>
+
+        <div className="barra-inferior-herramientas">
+          {/* Boton circular de dinero */}
+          <button
+            type="button"
+            className={`btn-circular-ingame ${ventanaMonedasAbierta ? "activo" : ""}`}
+            onClick={() => setVentanaMonedasAbierta((v) => !v)}
+            title="Abrir bolsa de monedas"
+            aria-label="Abrir bolsa de monedas"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.5 2.5 1.5-1 1.5-2.5 2-2.5 1-2.5 2 1 1.5 2.5 1.5 2.5-.5 2.5-1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+
+          {/* Boton circular de inventario (maletin) */}
+          <button
+            type="button"
+            className={`btn-circular-ingame ${ventanaInventarioAbierta ? "activo" : ""}`}
+            onClick={() => setVentanaInventarioAbierta((v) => !v)}
+            title="Abrir inventario"
+            aria-label="Abrir inventario"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+
+          {/* Boton cuadrado de Hoja de Personaje */}
+          <button
+            type="button"
+            className={`btn-cuadrado-hoja ${hojaAbierta ? "activo" : ""}`}
+            onClick={() => setHojaAbierta(true)}
+            title="Abrir Hoja de Personaje"
+            aria-label="Abrir Hoja de Personaje"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M14 2v6h6M9 12h6M9 16h6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+
+      {/* Ventana flotante movible: Monedas */}
+      {ventanaMonedasAbierta && (
+        <VentanaFlotanteMovible
+          titulo={`Monedas — ${personajeActivo.nombre}`}
+          posicionInicial={{ x: 90, y: 150 }}
+          onCerrar={() => setVentanaMonedasAbierta(false)}
+        >
+          <div className="flotante-monedas-grid">
+            {[
+              ["PC", personajeActivo.monedas?.pc ?? 0],
+              ["PP", personajeActivo.monedas?.pp ?? 0],
+              ["PE", personajeActivo.monedas?.pe ?? 0],
+              ["PO", personajeActivo.monedas?.po ?? 0],
+              ["PPT", personajeActivo.monedas?.ppt ?? 0],
+            ].map(([sigla, cant]) => (
+              <div className="flotante-moneda-item" key={sigla}>
+                <span>{sigla}</span>
+                <strong>{cant}</strong>
+              </div>
+            ))}
+          </div>
+        </VentanaFlotanteMovible>
+      )}
+
+      {/* Ventana flotante movible: Inventario */}
+      {ventanaInventarioAbierta && (
+        <VentanaFlotanteMovible
+          titulo={`Inventario — ${personajeActivo.nombre}`}
+          posicionInicial={{ x: 380, y: 150 }}
+          onCerrar={() => setVentanaInventarioAbierta(false)}
+        >
+          {(personajeActivo.inventario || []).length === 0 ? (
+            <p className="flotante-vacio">Tu inventario esta vacio.</p>
+          ) : (
+            <ul className="flotante-inv-lista">
+              {(personajeActivo.inventario || []).map((item) => (
+                <li key={item.id}>
+                  <strong>{item.nombre}</strong>
+                  <span>x{item.cantidad || 1}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </VentanaFlotanteMovible>
+      )}
+
+      {/* Hoja de personaje completa (envia solicitud al DM al guardar) */}
+      {hojaAbierta && (
+        <HojaPersonajeDnd5e
+          personaje={personajeActivo}
+          onActualizar={manejarGuardarHojaInGame}
+          onEditarPersonaje={() => {}}
+          onCerrar={() => setHojaAbierta(false)}
+        />
+      )}
+
+      {/* Panel desplegable de Interaccion / Logs (Izquierda para DM, Derecha para Jugadores) */}
+      <button
+        type="button"
+        className={`pestana-panel-logs ${esDm ? "lado-izquierdo" : "lado-derecho"} ${
+          panelLogsAbierto ? "abierta" : ""
+        }`}
+        onClick={() => setPanelLogsAbierto((v) => !v)}
+        aria-label={panelLogsAbierto ? "Ocultar panel de interaccion" : "Abrir panel de interaccion"}
+      >
+        {esDm ? (panelLogsAbierto ? "<" : ">") : panelLogsAbierto ? ">" : "<"}
+      </button>
+
+      <aside
+        className={`panel-logs-interaccion ${esDm ? "lado-izquierdo" : "lado-derecho"} ${
+          panelLogsAbierto ? "abierto" : ""
+        }`}
+        aria-label="Panel de interaccion y logs de la sesion"
+      >
+        <header className="panel-logs-cabecera">
+          <div>
+            <p className="sobretitulo">Registro en vivo</p>
+            <h3>Panel de interaccion</h3>
+          </div>
+          <button
+            type="button"
+            className="boton-secundario"
+            onClick={() => setPanelLogsAbierto(false)}
+          >
+            Cerrar
+          </button>
+        </header>
+
+        <ul className="panel-logs-lista">
+          {logsInteraccion.map((log) => (
+            <li className={`log-item tipo-${log.tipo}`} key={log.id}>
+              <div className="log-meta">
+                <strong>{log.autor}</strong>
+                <span>{log.hora}</span>
+              </div>
+              <p>{log.mensaje}</p>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      {/* Modal de revision de cambios de hoja para el DM (Verde = nuevo, Rojo = reemplazado) */}
+      {revisandoSolicitud && (
+        <div className="modal-fondo" onClick={() => setRevisandoSolicitud(null)}>
+          <article
+            className="modal-diff-hoja"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Revision de cambios en hoja de personaje"
+          >
+            <h3>Solicitud de cambios: {revisandoSolicitud.personajeNombre}</h3>
+            <p className="hoja-subtitulo">Jugador: {revisandoSolicitud.jugador}</p>
+            <ul className="lista-diff-hoja">
+              {revisandoSolicitud.cambios.map((c) => (
+                <li key={c.clave}>
+                  <strong>{c.etiqueta}:</strong>
+                  <span className="diff-rojo">{c.antes}</span>
+                  <span>&#8594;</span>
+                  <span className="diff-verde">{c.despues}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="hoja-pie">
+              <button
+                type="button"
+                className="boton-peligro"
+                onClick={() => rechazarSolicitudHoja(revisandoSolicitud.id)}
+              >
+                Rechazar
+              </button>
+              <button
+                type="button"
+                className="hoja5e-btn-verde"
+                onClick={() => aprobarSolicitudHoja(revisandoSolicitud)}
+              >
+                Aprobar cambios
+              </button>
+            </div>
+          </article>
+        </div>
+      )}
+    </div>
+  );
+}

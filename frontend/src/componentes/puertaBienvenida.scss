@@ -1,0 +1,114 @@
+.bloque-puerta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.puerta-boton {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 220ms ease;
+}
+
+.puerta-boton:hover:not(.abierta) {
+  transform: translateY(-3px);
+}
+
+.puerta-marco {
+  position: relative;
+  display: flex;
+  width: 124px;
+  height: 142px;
+  padding: 6px 6px 0;
+  border: 2px solid rgba(211, 167, 98, 0.58);
+  border-bottom: 3px solid rgba(211, 167, 98, 0.72);
+  border-radius: 62px 62px 2px 2px;
+  background: linear-gradient(180deg, #271f17 0%, #18130e 100%);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.45),
+    inset 0 0 18px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  perspective: 620px;
+}
+
+.puerta-boton:hover:not(.abierta) .puerta-marco {
+  border-color: var(--bronce);
+  box-shadow:
+    0 20px 46px rgba(0, 0, 0, 0.52),
+    0 0 24px rgba(211, 167, 98, 0.18),
+    inset 0 0 18px rgba(0, 0, 0, 0.65);
+}
+
+.puerta-interior {
+  position: absolute;
+  inset: 6px 6px 0;
+  border-radius: 56px 56px 0 0;
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    #f5d28b 0%,
+    #c89143 42%,
+    #52371d 82%,
+    #1b140d 100%
+  );
+  opacity: 0.28;
+  transition: opacity 520ms ease, filter 520ms ease;
+}
+
+.puerta-boton.abierta .puerta-interior {
+  opacity: 1;
+  filter: brightness(1.15);
+}
+
+.puerta-hoja {
+  position: relative;
+  z-index: 2;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background-color: #4a3524;
+  background-image:
+    linear-gradient(180deg, rgba(42, 30, 20, 0.35), rgba(26, 18, 12, 0.55)),
+    url("../../../assets/img/UI/plywood_styl_s725_seamless.png");
+  background-size: cover, 140px 140px;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1), filter 640ms ease;
+}
+
+.puerta-hoja-izquierda {
+  border-radius: 56px 0 0 0;
+  border-right: 1px solid rgba(15, 11, 8, 0.8);
+  transform-origin: left center;
+}
+
+.puerta-hoja-derecha {
+  border-radius: 0 56px 0 0;
+  border-left: 1px solid rgba(211, 167, 98, 0.16);
+  transform-origin: right center;
+}
+
+.puerta-boton.abierta .puerta-hoja-izquierda {
+  transform: rotateY(-78deg);
+  filter: brightness(0.75);
+}
+
+.puerta-boton.abierta .puerta-hoja-derecha {
+  transform: rotateY(78deg);
+  filter: brightness(0.75);
+}
+
+.puerta-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.puerta-indicacion {
+  margin: 12px 0 0;
+  color: var(--apagado);
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}

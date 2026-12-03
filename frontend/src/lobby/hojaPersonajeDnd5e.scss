@@ -1,0 +1,816 @@
+.hoja5e-contenedor {
+  width: min(1080px, 100%);
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  border: 2px solid #8a6434;
+  border-radius: 8px;
+  background: #241910;
+  color: #2b1d10;
+  display: grid;
+  gap: 16px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
+}
+
+.hoja5e-barra-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border: 1px solid #b59563;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f3e4c3 0%, #e5cfa2 100%);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #3a2614;
+}
+
+.hoja5e-acciones-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hoja5e-btn-mini {
+  padding: 4px 10px;
+  border: 1px solid #7d5b2d;
+  border-radius: 4px;
+  background: #472e17;
+  color: #f4d998;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hoja5e-cerrar {
+  border: 0;
+  background: transparent;
+  color: #4a321a;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Identidad */
+.hoja5e-identidad {
+  display: flex;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1.5px solid #b59563;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f7ecd2 0%, #e8d4ab 100%);
+}
+
+.hoja5e-retrato {
+  flex: 0 0 96px;
+  width: 96px;
+  height: 96px;
+  border: 2px solid #593d1e;
+  border-radius: 8px;
+  background: #3a2a1c;
+  color: #f3d691;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  overflow: hidden;
+}
+
+.hoja5e-retrato img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hoja5e-info-principal {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.hoja5e-titulo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hoja5e-titulo-fila h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  text-transform: uppercase;
+  color: #24190e;
+}
+
+.hoja5e-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #5c452b;
+}
+
+.hoja5e-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge-oscuro,
+.badge-gris {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-oscuro {
+  background: #1d222b;
+  color: #f5d896;
+}
+
+.badge-gris {
+  background: #616975;
+  color: #f4f6f9;
+}
+
+.hoja5e-meta-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  color: #3a2614;
+}
+
+.hoja5e-rasgos {
+  padding: 10px 12px;
+  border: 1px dashed #a4814e;
+  border-radius: 6px;
+  background: rgba(255, 250, 238, 0.55);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.hoja5e-rasgos p {
+  margin: 0 0 4px;
+}
+
+.hoja5e-rasgos p:last-child {
+  margin-bottom: 0;
+}
+
+/* 6 Tarjetas de atributos con iconos SVG */
+.hoja5e-atributos {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hoja5e-atr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 8px;
+  border: 1.5px solid #b59563;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f3e4c3 0%, #dfc79a 100%);
+  text-align: center;
+}
+
+.hoja5e-atr-icono {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #362314;
+  border: 1.5px solid #c69648;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+
+.hoja5e-atr-icono img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(0) invert(0.92) sepia(0.35) saturate(1.4) hue-rotate(5deg);
+}
+
+.hoja5e-atr-nombre {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #5c4022;
+}
+
+.hoja5e-atr-mod {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  color: #8c2f24;
+}
+
+.hoja5e-atr-total {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  border-radius: 18px;
+  background: #472e17;
+  color: #f6e7c8;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.hoja5e-atr-base {
+  font-size: 10px;
+  color: #5c452b;
+}
+
+/* Cuerpo 2 columnas */
+.hoja5e-cuerpo {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.hoja5e-col-izq,
+.hoja5e-col-der {
+  display: grid;
+  gap: 14px;
+}
+
+.hoja5e-panel {
+  padding: 14px 16px;
+  border: 1.5px solid #b59563;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f6ead0 0%, #e5cfa2 100%);
+}
+
+.hoja5e-panel h3 {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(94, 69, 38, 0.35);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  text-align: center;
+  color: #3a2614;
+}
+
+.hoja5e-lista-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.hoja5e-fila-check {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px dashed rgba(94, 69, 38, 0.2);
+  background: transparent;
+  color: #2b1d10;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hoja5e-fila-check span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hoja5e-fila-check small {
+  color: #6b5134;
+  font-size: 10px;
+}
+
+.punto {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #4a321a;
+}
+
+.punto.activo {
+  background: #4a321a;
+}
+
+/* Pestanas Combate / Hechizos */
+.hoja5e-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.hoja5e-tabs button {
+  padding: 9px 14px;
+  border: 1.5px solid #b59563;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: #d8c094;
+  color: #4a321a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hoja5e-tabs button.activo {
+  background: #f6ead0;
+  color: #24190e;
+}
+
+.hoja5e-tab-cuerpo {
+  margin-top: -14px;
+  border-radius: 0 8px 8px 8px;
+  display: grid;
+  gap: 12px;
+}
+
+.hoja5e-stats-combate {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hoja5e-stats-combate div,
+.hoja5e-magia-resumen div {
+  padding: 10px;
+  border: 1px solid #a4814e;
+  border-radius: 8px;
+  background: #fdf8ec;
+  text-align: center;
+}
+
+.hoja5e-stats-combate span,
+.hoja5e-magia-resumen span {
+  display: block;
+  font-size: 11px;
+  color: #5c452b;
+}
+
+.hoja5e-stats-combate strong,
+.hoja5e-magia-resumen strong {
+  display: block;
+  margin-top: 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  color: #24190e;
+}
+
+.hoja5e-magia-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hoja5e-magia-resumen small {
+  font-size: 11px;
+  color: #6b5134;
+}
+
+.hoja5e-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hoja5e-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hoja5e-tab-cuerpo label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3a2614;
+}
+
+.hoja5e-tab-cuerpo input,
+.hoja5e-tab-cuerpo select,
+.hoja5e-tab-cuerpo textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #9c7a48;
+  border-radius: 5px;
+  background: #fdf8ec;
+  color: #2b1d10;
+  font: inherit;
+  font-size: 12px;
+}
+
+.hoja5e-bloque-hechizo {
+  padding: 12px;
+  border: 1px solid #b59563;
+  border-radius: 8px;
+  background: #faf2df;
+  display: grid;
+  gap: 10px;
+}
+
+.hoja5e-bloque-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hoja5e-lista-trucos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.hoja5e-espacios {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.hoja5e-espacios input {
+  width: 52px;
+  text-align: center;
+}
+
+.hoja5e-espacios button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #7d5b2d;
+  border-radius: 4px;
+  background: #472e17;
+  color: #f4d998;
+  cursor: pointer;
+}
+
+.hoja5e-pie-guardar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hoja5e-btn-cafe {
+  padding: 9px 14px;
+  border: 1px solid #2b1a0c;
+  border-radius: 5px;
+  background: #5c3b1e;
+  color: #f6e7c8;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hoja5e-btn-verde {
+  padding: 8px 12px;
+  border: 1px solid #1f472e;
+  border-radius: 5px;
+  background: #2f6643;
+  color: #f6f1e3;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hoja5e-btn-rojo {
+  padding: 6px 10px;
+  border: 1px solid #7d1d1d;
+  border-radius: 5px;
+  background: #a62c24;
+  color: #fff2ef;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hoja5e-botones-inferiores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hoja5e-botones-inferiores button {
+  padding: 12px;
+  border: 1px solid #8a6434;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #3a291a 0%, #241910 100%);
+  color: #e6c17e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+
+/* Submodales Bolsa e Inventario */
+.hoja5e-submodal {
+  width: min(620px, 100%);
+  padding: 20px;
+  border: 2px solid #8a6434;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f8efd9 0%, #ebd9b3 100%);
+  color: #2b1d10;
+  display: grid;
+  gap: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.hoja5e-submodal-ancho {
+  width: min(760px, 100%);
+}
+
+.hoja5e-submodal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(94, 69, 38, 0.3);
+}
+
+.hoja5e-submodal-cab h3 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+}
+
+.hoja5e-submodal-der {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hoja5e-monedas-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 14px;
+}
+
+.moneda-bloque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.moneda-circulo {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 3px solid #4a321a;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.4), 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.moneda-circulo.cobre { background: linear-gradient(135deg, #d89062, #9b5228); }
+.moneda-circulo.plata { background: linear-gradient(135deg, #e7eaee, #9ea6b0); }
+.moneda-circulo.electrum { background: linear-gradient(135deg, #cfd8b4, #8b9a6d); }
+.moneda-circulo.oro { background: linear-gradient(135deg, #f8d86c, #c48d1e); }
+.moneda-circulo.platino { background: linear-gradient(135deg, #dbe9f0, #88a7b8); }
+
+.moneda-circulo input {
+  width: 48px;
+  padding: 4px;
+  border: 1px solid rgba(43, 29, 16, 0.45);
+  border-radius: 12px;
+  background: #fffdf7;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.hoja5e-inv-form {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 0.8fr auto;
+  gap: 8px;
+}
+
+.hoja5e-inv-form input {
+  padding: 8px 10px;
+  border: 1px solid #9c7a48;
+  border-radius: 5px;
+  background: #fffdf7;
+  font-size: 12px;
+}
+
+.hoja5e-inv-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.hoja5e-inv-tabla th,
+.hoja5e-inv-tabla td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(94, 69, 38, 0.25);
+  text-align: left;
+}
+
+.hoja5e-inv-tabla th {
+  background: #e2cca2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+}
+
+.hoja5e-inv-acciones {
+  display: flex;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .hoja5e-atributos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hoja5e-cuerpo { grid-template-columns: 1fr; }
+  .hoja5e-stats-combate,
+  .hoja5e-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hoja5e-inv-form { grid-template-columns: 1fr; }
+}
+
+/* Hoja completa de Trucos y Hechizos D&D 5e (Niveles 0-9 en 3 columnas) */
+.hechizos-cabecera-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hechizos-columnas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.hechizos-columna {
+  display: grid;
+  gap: 10px;
+}
+
+.hechizo-nivel-card {
+  padding: 10px;
+  border: 1.5px solid #9c7a48;
+  border-radius: 7px;
+  background: #fdf8ec;
+  display: grid;
+  gap: 8px;
+}
+
+.hechizo-nivel-card.bloqueado {
+  opacity: 0.72;
+  background: #f1e6ce;
+}
+
+.hechizo-nivel-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(94, 69, 38, 0.3);
+}
+
+.hechizo-nivel-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #4a321a;
+  border-radius: 5px;
+  background: #472e17;
+  color: #f6e7c8;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hechizo-nivel-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex: 1 1 auto;
+}
+
+.hechizo-nivel-titulo strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  color: #2b1d10;
+}
+
+.hechizo-nivel-titulo small {
+  font-size: 10px;
+  color: #6b5134;
+}
+
+.hechizo-espacios-barra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hechizo-espacios-barra label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #5c452b;
+}
+
+.hechizo-espacios-barra input {
+  width: 38px;
+  padding: 2px 4px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.hechizo-aviso-bloqueo {
+  margin: 0;
+  font-size: 10px;
+  font-style: italic;
+  color: #7c561e;
+}
+
+.hechizo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.hechizo-vacio {
+  font-size: 11px;
+  font-style: italic;
+  color: #8a7355;
+}
+
+.hechizo-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-bottom: 1px dashed rgba(94, 69, 38, 0.25);
+  padding: 2px 0;
+}
+
+.hechizo-prep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #2b1d10;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hechizo-quitar {
+  border: 0;
+  background: transparent;
+  color: #9e2a2b;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hechizo-agregar-form {
+  display: flex;
+  gap: 4px;
+}
+
+.hechizo-agregar-form input {
+  flex: 1 1 auto;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+.hechizo-agregar-form button {
+  width: 26px;
+  border: 1px solid #1f472e;
+  border-radius: 4px;
+  background: #2f6643;
+  color: #f6f1e3;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .hechizos-columnas {
+    grid-template-columns: 1fr;
+  }
+}

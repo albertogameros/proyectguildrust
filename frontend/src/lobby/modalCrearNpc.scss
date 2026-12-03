@@ -1,0 +1,171 @@
+.modal-npc-panel {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  border: 2px solid #8a6434;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8efd9 0%, #f1e2be 100%);
+  color: #2b1d10;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+}
+
+.npc-modo-selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.npc-modo-btn {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1.5px solid #9c7a48;
+  border-radius: 8px;
+  background: #fdf8ec;
+  color: #2b1d10;
+  text-align: left;
+  cursor: pointer;
+}
+
+.npc-modo-btn strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+}
+
+.npc-modo-btn small {
+  font-size: 11px;
+  color: #5c452b;
+}
+
+.npc-modo-btn.activo {
+  border-color: #3a2410;
+  background: #472e17;
+  color: #f6e7c8;
+}
+
+.npc-modo-btn.activo small {
+  color: #e6c17e;
+}
+
+.npc-aviso-plebeyo {
+  padding: 10px 14px;
+  border: 1px dashed #8a6434;
+  border-radius: 7px;
+  background: #fdf8ec;
+  font-size: 12px;
+  color: #3a2614;
+}
+
+.npc-combate-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .npc-modo-selector {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Recortador de retrato de perfil 1:1 para NPCs */
+.recortador-bloque {
+  padding: 12px;
+  border: 1px solid #c2a77a;
+  border-radius: 8px;
+  background: #faf2df;
+  display: grid;
+  gap: 12px;
+}
+
+.recortador-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.recortador-preview-final {
+  flex: 0 0 74px;
+  width: 74px;
+  height: 74px;
+  border: 2px solid #5c3a1a;
+  border-radius: 6px;
+  background: #362314;
+  color: #e6c17e;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.recortador-preview-final img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recortador-controles-archivo {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.recortador-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(94, 69, 38, 0.4);
+}
+
+.recortador-visor {
+  position: relative;
+  border: 2px solid #5c3a1a;
+  border-radius: 6px;
+  background: #1f140a;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.recortador-visor:active {
+  cursor: grabbing;
+}
+
+.recortador-visor img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.recortador-herramientas {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.recortador-herramientas label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.recortador-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.recortador-botones .boton-secundario {
+  margin-left: 0;
+  color: #3a2614;
+  border-color: #9c7a48;
+}

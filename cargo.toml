@@ -2,7 +2,7 @@
 name = "guild"
 version = "0.1.0"
 edition = "2021"
-description = "Aplicacion local para gestionar sesiones de Guild"
+description = "Aplicacion local para gestionar sesiones de DND"
 default-run = "guild"
 
 [features]
@@ -22,5 +22,6 @@ required-features = ["desktop"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [], optional = true }

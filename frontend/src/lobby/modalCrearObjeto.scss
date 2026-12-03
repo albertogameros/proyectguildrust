@@ -1,0 +1,77 @@
+.modal-objeto-panel {
+  width: min(880px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  border: 2px solid #8a6434;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8efd9 0%, #f1e2be 100%);
+  color: #2b1d10;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+}
+
+.obj-check-box {
+  padding: 8px 10px;
+  border: 1px solid #9c7a48;
+  border-radius: 6px;
+  background: #fdf8ec;
+  font-weight: 600;
+}
+
+.obj-maldicion-entrada {
+  display: flex;
+  gap: 8px;
+}
+
+.obj-maldicion-entrada input {
+  flex: 1 1 auto;
+  padding: 8px 10px;
+  border: 1px solid #9c7a48;
+  border-radius: 6px;
+  background: #fdf8ec;
+  color: #2b1d10;
+  font: inherit;
+  font-size: 13px;
+}
+
+.obj-tag-maldicion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+.obj-tag-maldicion button {
+  border: 0;
+  background: transparent;
+  color: #fff2ef;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.obj-valor-divisa {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.obj-equivalencias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px dashed #a4814e;
+  border-radius: 6px;
+  background: rgba(255, 250, 238, 0.65);
+  font-size: 11px;
+  color: #4b351e;
+}
+
+.obj-equivalencias strong {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #efe1be;
+  color: #2b1d10;
+}

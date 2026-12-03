@@ -1,0 +1,145 @@
+.contenedor-habitaciones {
+  position: relative;
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  perspective: 1200px;
+}
+
+.capa-habitacion {
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+}
+
+.velo-umbral {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(211, 167, 98, 0.16) 0%,
+    rgba(24, 19, 14, 0.72) 65%,
+    rgba(14, 11, 8, 0.94) 100%
+  );
+  transition: opacity 320ms ease;
+}
+
+.contenedor-habitaciones.fase-saliendo .velo-umbral {
+  opacity: 1;
+}
+
+.contenedor-habitaciones.fase-entrando .velo-umbral {
+  opacity: 0;
+}
+
+/* Avanzar hacia la siguiente habitacion */
+.contenedor-habitaciones.fase-saliendo.dir-avanzar .capa-habitacion {
+  animation: habitacion-avanzar-salida 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.contenedor-habitaciones.fase-entrando.dir-avanzar .capa-habitacion {
+  animation: habitacion-avanzar-entrada 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Cruzar por una puerta abierta hacia el interior */
+.contenedor-habitaciones.fase-saliendo.dir-cruzar_puerta .capa-habitacion {
+  animation: habitacion-puerta-salida 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.contenedor-habitaciones.fase-entrando.dir-cruzar_puerta .capa-habitacion {
+  animation: habitacion-puerta-entrada 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Retroceder a la habitacion anterior */
+.contenedor-habitaciones.fase-saliendo.dir-retroceder .capa-habitacion {
+  animation: habitacion-retroceder-salida 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.contenedor-habitaciones.fase-entrando.dir-retroceder .capa-habitacion {
+  animation: habitacion-retroceder-entrada 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes habitacion-avanzar-salida {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(1.07);
+    filter: blur(2px);
+  }
+}
+
+@keyframes habitacion-avanzar-entrada {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.94);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes habitacion-puerta-salida {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(1.16);
+    filter: brightness(1.2) blur(3px);
+  }
+}
+
+@keyframes habitacion-puerta-entrada {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.9);
+    filter: brightness(1.12) blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1) blur(0);
+  }
+}
+
+@keyframes habitacion-retroceder-salida {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.93);
+    filter: blur(2px);
+  }
+}
+
+@keyframes habitacion-retroceder-entrada {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(1.06);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
