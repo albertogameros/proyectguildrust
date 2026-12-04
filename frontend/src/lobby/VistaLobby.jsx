@@ -1,47 +1,84 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import SesionInGame from "../ingame/SesionInGame";
+import DioramaTaberna3D, {
+  CLAVE_PUNTOS_VISTA_3D,
+  PUNTOS_VISTA_DEFECTO,
+} from "./DioramaTaberna3D";
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
 import PanelCrudSeccion from "./PanelCrudSeccion";
 import "./lobby.scss";
 
 const CLAVE_CAMPANIAS = "guild_campanias_locales_v1";
 
+/**
+ * Texto colapsable a 5 renglones para las secciones de Descripcion y Reglamento
+ * en el tablon de campanias. Muestra el boton "ver mas..." solo cuando el texto
+ * supera los 5 renglones visibles.
+ */
+function TextoExpandiblePergamino({ texto, claseTexto = "" }) {
+  const [expandido, setExpandido] = useState(false);
+  const [excedeLimite, setExcedeLimite] = useState(false);
+  const textoRef = useRef(null);
+
+  useEffect(() => {
+    function verificarDesborde() {
+      const el = textoRef.current;
+      if (!el || expandido) return;
+      setExcedeLimite(el.scrollHeight > el.clientHeight + 1);
+    }
+    verificarDesborde();
+    window.addEventListener("resize", verificarDesborde);
+    return () => window.removeEventListener("resize", verificarDesborde);
+  }, [texto, expandido]);
+
+  return (
+    <div className="pergamino-texto-expandible">
+      <div
+        ref={textoRef}
+        className={`${claseTexto} ${expandido ? "expandido" : "colapsado-5"}`.trim()}
+      >
+        {texto}
+      </div>
+      {(excedeLimite || expandido) && (
+        <button
+          type="button"
+          className="pergamino-ver-mas-btn"
+          onClick={() => setExpandido((prev) => !prev)}
+        >
+          {expandido ? "ver menos" : "ver mas..."}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function claveDatosPerfil(perfil) {
   const id = perfil?.id || `${perfil?.rol || "jugador"}:${(perfil?.nombre_usuario || "anon").toLowerCase()}`;
   return `guild_datos_perfil_${id}`;
 }
 
+function claveColaSync(perfil) {
+  const id = perfil?.id || `${perfil?.rol || "jugador"}:${(perfil?.nombre_usuario || "anon").toLowerCase()}`;
+  return `guild_cola_sync_${id}`;
+}
+
+function cargarColaSync(perfil) {
+  try {
+    const raw = window.localStorage.getItem(claveColaSync(perfil));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 const datosIniciales = {
-  campanias: [
-    {
-      id: "camp-1",
-      nombre: "La Maldicion de la Cripta Carmesi",
-      estado: "EN ESPERA",
-      jugadores: "2/4",
-      dm: "GrimDarkman",
-      dificultad: "4",
-      descripcion:
-        "Un grupo de aventureros investiga los rumores que surgen bajo las ruinas antiguas al norte del valle.",
-      reglamento:
-        "Reglas de 5ta edicion. Todos los personajes inician en nivel 1 con equipo basico.",
-    },
-    {
-      id: "camp-2",
-      nombre: "Sombras en la Feria de Medianoche",
-      estado: "INICIADA",
-      jugadores: "3/6",
-      dm: "GrimDarkman",
-      dificultad: "3",
-      descripcion:
-        "La aventura comienza en una feria itinerante que aparece cada ocho anios y oculta un portal feerico.",
-      reglamento:
-        "Libertad de trasfondo. Se permite cualquier raza del manual base.",
-    },
-  ],
+  campanias: [],
   personajes: [],
   mapas: [],
   npcs: [],
   objetos: [],
+  efectosSonidos: [],
 };
 
 function cargarDatosLocales(perfil) {
@@ -53,6 +90,7 @@ function cargarDatosLocales(perfil) {
     return {
       ...datosIniciales,
       ...propios,
+      mapas: [],
       campanias,
     };
   } catch {
@@ -70,17 +108,63 @@ function renderizarEstrellas(valor) {
  * Vista principal del Lobby con navbar, tablon de pergaminos de campanias
  * y menu ocultable a la derecha para acceder a cada CRUD.
  */
-export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida }) {
+export default function VistaLobby({
+  perfil,
+  onSolicitarSerDm,
+  onCerrarSesion,
+  onVolverBienvenida,
+}) {
   const esDm = perfil.rol === "director_juego";
   const [datos, setDatos] = useState(() => cargarDatosLocales(perfil));
   const [seccionActiva, setSeccionActiva] = useState("lobby");
+  const [seccionVisible, setSeccionVisible] = useState("lobby");
+  const [enDesplazamiento3d, setEnDesplazamiento3d] = useState(false);
+  const [vistasOcultas, setVistasOcultas] = useState(false);
+  const [editorCamaraAbierto, setEditorCamaraAbierto] = useState(false);
+  const [puntoEditando, setPuntoEditando] = useState("pared-tablon");
+  const [avisoCopiadoCamara, setAvisoCopiadoCamara] = useState("");
+  const [puntosVista, setPuntosVista] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem(CLAVE_PUNTOS_VISTA_3D);
+      return raw ? { ...PUNTOS_VISTA_DEFECTO, ...JSON.parse(raw) } : PUNTOS_VISTA_DEFECTO;
+    } catch {
+      return PUNTOS_VISTA_DEFECTO;
+    }
+  });
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [avisoUnion, setAvisoUnion] = useState("");
+  const [enLinea, setEnLinea] = useState(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [colaPendiente, setColaPendiente] = useState(() => cargarColaSync(perfil));
+  const [modalMiCuenta, setModalMiCuenta] = useState(false);
+  const [sincronizando, setSincronizando] = useState(false);
   const [sesionActivaCampania, setSesionActivaCampania] = useState(null);
+
+  useEffect(() => {
+    function manejarOnline() { setEnLinea(true); }
+    function manejarOffline() { setEnLinea(false); }
+    window.addEventListener("online", manejarOnline);
+    window.addEventListener("offline", manejarOffline);
+    return () => {
+      window.removeEventListener("online", manejarOnline);
+      window.removeEventListener("offline", manejarOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(claveColaSync(perfil), JSON.stringify(colaPendiente));
+    } catch {
+      // Ignorar errores de cuota
+    }
+  }, [colaPendiente, perfil]);
   const [modalAbandonar, setModalAbandonar] = useState(null);
   const [razonAbandono, setRazonAbandono] = useState("");
 
   useEffect(() => {
+    // Si no hay internet, siempre se respalda en localStorage
+    if (enLinea && isTauri()) return;
     try {
       const { campanias, ...propios } = datos;
       window.localStorage.setItem(CLAVE_CAMPANIAS, JSON.stringify(campanias));
@@ -88,7 +172,7 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
     } catch {
       // Ignora errores de cuota en almacenamiento local
     }
-  }, [datos, perfil]);
+  }, [datos, perfil, enLinea]);
 
   const opcionesCampanias =
     datos.campanias.length > 0
@@ -189,55 +273,177 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
         { nombre: "descripcion", etiqueta: "Atributos y descripcion", tipo: "textarea", placeholder: "Efectos sobre estadisticas" },
       ],
     },
+    efectosSonidos: {
+      titulo: "Libreria de Efectos y Sonidos",
+      subtitulo: "Administra efectos visuales, ambientes y pistas de sonido para tus sesiones.",
+      soloDm: true,
+      campos: [
+        { nombre: "nombre", etiqueta: "Nombre del recurso", placeholder: "Ej. Lluvia en taberna / Destello arcano", requerido: true },
+        {
+          nombre: "categoria",
+          etiqueta: "Categoria",
+          tipo: "select",
+          valorInicial: "Sonido ambiental",
+          opciones: [
+            { valor: "Sonido ambiental", etiqueta: "Sonido ambiental" },
+            { valor: "Efecto de sonido", etiqueta: "Efecto de sonido (SFX)" },
+            { valor: "Musica", etiqueta: "Musica de fondo" },
+            { valor: "Efecto visual", etiqueta: "Efecto visual (FX)" },
+          ],
+          requerido: true,
+        },
+        { nombre: "recursoUrl", etiqueta: "Ruta o URL del archivo", placeholder: "assets/FXs/Fire1.png o URL de audio" },
+        { nombre: "descripcion", etiqueta: "Descripcion / Uso", tipo: "textarea", placeholder: "Cuando usar este efecto o sonido" },
+      ],
+    },
   };
 
-  function guardarRegistro(clave, formulario, editandoId) {
+  async function guardarRegistro(clave, formulario, editandoId) {
+    const idFinal = editandoId || `${clave}-${Date.now()}`;
+    const registroFinal = {
+      ...formulario,
+      id: idFinal,
+      ...(clave === "campanias" ? { dm: perfil.nombre_usuario } : {}),
+      ...(clave === "personajes"
+        ? { propietario: perfil.nombre_usuario, propietarioId: perfil.id }
+        : {}),
+    };
+
+    // 1. Si hay internet en Tauri, enviar directamente a MySQL (ProyectoGUILD)
+    if (enLinea && isTauri()) {
+      try {
+        await invoke("guardar_entidad_mysql", {
+          id: idFinal,
+          coleccion: clave,
+          usuarioId: Number(perfil.id) || 0,
+          datosJson: JSON.stringify(registroFinal),
+        });
+      } catch (err) {
+        setAvisoUnion(`Error guardando en MySQL (ProyectoGUILD): ${String(err)}`);
+        return;
+      }
+    } else if (!enLinea) {
+      // Sin internet: encolar cambio en localStorage para sincronizar desde Mi Cuenta al reconectar
+      setColaPendiente((prev) => [
+        ...prev.filter((item) => item.id !== idFinal),
+        {
+          tipo: "guardar",
+          id: idFinal,
+          coleccion: clave,
+          registro: registroFinal,
+          fecha: new Date().toLocaleTimeString(),
+        },
+      ]);
+      setAvisoUnion("Sin conexion: cambio guardado en localStorage para sincronizar despues.");
+    }
+
+    // 2. Actualizar estado en memoria (y sincronizar con localStorage solo si esta activado)
     setDatos((anterior) => {
       const lista = anterior[clave] || [];
       if (editandoId) {
         return {
           ...anterior,
           [clave]: lista.map((item) =>
-            item.id === editandoId ? { ...item, ...formulario } : item
+            item.id === editandoId ? { ...item, ...registroFinal } : item
           ),
         };
       }
-      const nuevo = {
-        ...formulario,
-        id: `${clave}-${Date.now()}`,
-        ...(clave === "campanias" ? { dm: perfil.nombre_usuario } : {}),
-        ...(clave === "personajes"
-          ? { propietario: perfil.nombre_usuario, propietarioId: perfil.id }
-          : {}),
-      };
       return {
         ...anterior,
-        [clave]: [nuevo, ...lista],
+        [clave]: [registroFinal, ...lista],
       };
     });
   }
 
-  function eliminarRegistro(clave, id) {
+  async function eliminarRegistro(clave, id) {
+    if (enLinea && isTauri()) {
+      try {
+        await invoke("eliminar_entidad_mysql", { id });
+      } catch (err) {
+        setAvisoUnion(`Error eliminando en MySQL (ProyectoGUILD): ${String(err)}`);
+        return;
+      }
+    } else if (!enLinea) {
+      setColaPendiente((prev) => [
+        ...prev.filter((item) => item.id !== id),
+        { tipo: "eliminar", id, coleccion: clave, fecha: new Date().toLocaleTimeString() },
+      ]);
+    }
     setDatos((anterior) => ({
       ...anterior,
       [clave]: (anterior[clave] || []).filter((item) => item.id !== id),
     }));
   }
 
-  function seleccionarSeccion(nuevaSeccion) {
-    setSeccionActiva(nuevaSeccion);
-    setMenuAbierto(false);
-    setAvisoUnion("");
+  async function sincronizarPendientesConMysql() {
+    if (!enLinea || colaPendiente.length === 0) return;
+    setSincronizando(true);
+    try {
+      if (isTauri()) {
+        for (const item of colaPendiente) {
+          if (item.tipo === "eliminar") {
+            await invoke("eliminar_entidad_mysql", { id: item.id });
+          } else {
+            await invoke("guardar_entidad_mysql", {
+              id: item.id,
+              coleccion: item.coleccion,
+              usuarioId: Number(perfil.id) || 0,
+              datosJson: JSON.stringify(item.registro),
+            });
+          }
+        }
+      }
+      setColaPendiente([]);
+      setAvisoUnion("Sincronizacion completada con MySQL (ProyectoGUILD).");
+    } catch (err) {
+      setAvisoUnion(`Error durante la sincronizacion: ${String(err)}`);
+    } finally {
+      setSincronizando(false);
+    }
   }
 
-  const elementosMenu = [
-    { id: "lobby", etiqueta: "Tablon de campanias", soloDm: false },
-    { id: "personajes", etiqueta: "Creacion de personajes", soloDm: false },
-    { id: "campanias", etiqueta: "Creacion de campania", soloDm: true },
-    { id: "mapas", etiqueta: "Creacion de mapas", soloDm: true },
-    { id: "npcs", etiqueta: "Creacion de NPCs", soloDm: true },
-    { id: "objetos", etiqueta: "Gestion de objetos", soloDm: true },
-  ].filter((item) => !item.soloDm || esDm);
+  function obtenerZona(idSeccion) {
+    if (idSeccion === "lobby") return "pared-tablon";
+    if (idSeccion === "personajes") return "rincon-personajes";
+    return "mesa-central";
+  }
+
+  function seleccionarSeccion(nuevaSeccion) {
+    setMenuAbierto(false);
+    setAvisoUnion("");
+    if (nuevaSeccion === seccionActiva) return;
+
+    const zonaActual = obtenerZona(seccionActiva);
+    const zonaNueva = obtenerZona(nuevaSeccion);
+    setSeccionActiva(nuevaSeccion);
+
+    if (zonaActual !== zonaNueva) {
+      // Ocultar la vista mientras la camara 3D se desplaza por el STL hasta enfocar el destino
+      setEnDesplazamiento3d(true);
+      window.setTimeout(() => {
+        setSeccionVisible(nuevaSeccion);
+        setEnDesplazamiento3d(false);
+      }, 720);
+    } else {
+      // Misma mesa central: cambiar de herramienta sin mover la camara
+      setSeccionVisible(nuevaSeccion);
+    }
+  }
+
+  const seccionesMesaCentral = ["campanias", "mapas", "npcs", "objetos", "efectosSonidos"];
+  const zonaHabitacion =
+    seccionActiva === "lobby"
+      ? "pared-tablon"
+      : seccionActiva === "personajes"
+        ? "rincon-personajes"
+        : "mesa-central";
+
+  const subSeccionesCampania = [
+    { id: "mapas", etiqueta: "Creacion de mapas" },
+    { id: "npcs", etiqueta: "Creacion de NPCs" },
+    { id: "objetos", etiqueta: "Creacion de objetos" },
+    { id: "efectosSonidos", etiqueta: "Libreria de Efectos y sonidos" },
+  ];
 
   function iniciarPartidaCampania(campania) {
     if (!esDm || campania.dm !== perfil.nombre_usuario) return;
@@ -312,7 +518,7 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
     return invitados.includes(perfil.nombre_usuario.toLowerCase());
   });
 
-  const configActual = configuracionSecciones[seccionActiva];
+  const configActual = configuracionSecciones[seccionVisible];
 
   if (sesionActivaCampania) {
     return (
@@ -332,8 +538,237 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
     );
   }
 
+  function actualizarPuntoVista(valores) {
+    setPuntosVista((prev) => {
+      const siguiente = { ...prev, [puntoEditando]: valores };
+      try {
+        window.localStorage.setItem(CLAVE_PUNTOS_VISTA_3D, JSON.stringify(siguiente));
+      } catch {
+        // Ignorar errores de cuota
+      }
+      return siguiente;
+    });
+  }
+
+  function restablecerPuntosVista() {
+    setPuntosVista(PUNTOS_VISTA_DEFECTO);
+    try {
+      window.localStorage.removeItem(CLAVE_PUNTOS_VISTA_3D);
+    } catch {
+      // Ignorar errores de cuota
+    }
+  }
+
+  function copiarPuntosVista() {
+    const texto = JSON.stringify(puntosVista, null, 2);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => {
+        setAvisoCopiadoCamara("Copiado al portapapeles");
+        window.setTimeout(() => setAvisoCopiadoCamara(""), 2000);
+      }).catch(() => {});
+    }
+  }
+
+  const puntoActualEditor = puntosVista[puntoEditando] || PUNTOS_VISTA_DEFECTO["pared-tablon"];
+  const opcionesPuntosVista = [
+    { id: "pared-tablon", etiqueta: "Tablon de campanias" },
+    { id: "rincon-personajes", etiqueta: "Personajes (armario)" },
+    { id: "mesa-central", etiqueta: "Creacion de campanias (mesa)" },
+    { id: "vista-completa", etiqueta: "Vista completa del diorama" },
+    { id: "cenital-90", etiqueta: "Vista cenital 90 grados" },
+  ];
+
   return (
     <div className="lobby-contenedor">
+      <DioramaTaberna3D
+        zona={zonaHabitacion}
+        enMovimiento={enDesplazamiento3d}
+        puntosVista={puntosVista}
+        camaraManual={editorCamaraAbierto ? puntoActualEditor : null}
+        interactivo={editorCamaraAbierto || vistasOcultas}
+        onCambiarCamaraManual={actualizarPuntoVista}
+      />
+
+      {vistasOcultas && (
+        <div className="barra-flotante-vistas">
+          <button
+            type="button"
+            className="boton-dorado"
+            onClick={() => setVistasOcultas(false)}
+          >
+            Mostrar vistas
+          </button>
+          <button
+            type="button"
+            className="boton-secundario"
+            onClick={() => setEditorCamaraAbierto((abierto) => !abierto)}
+          >
+            {editorCamaraAbierto ? "Cerrar camara" : "Puntos de vista"}
+          </button>
+        </div>
+      )}
+
+      {editorCamaraAbierto && (
+        <aside className="herramienta-camara-3d" aria-label="Editor de puntos de vista 3D">
+          <header className="herramienta-camara-cabecera">
+            <strong>Puntos de vista 3D</strong>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setEditorCamaraAbierto(false)}
+            >
+              Cerrar
+            </button>
+          </header>
+
+          <label className="campo-camara">
+            <span>Punto de vista</span>
+            <select
+              value={puntoEditando}
+              onChange={(e) => setPuntoEditando(e.target.value)}
+            >
+              {opcionesPuntosVista.map((op) => (
+                <option key={op.id} value={op.id}>
+                  {op.etiqueta}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="campo-camara">
+            <span>Rotacion horizontal (rotY): {puntoActualEditor.rotY.toFixed(3)}</span>
+            <input
+              type="range"
+              min={-3.142}
+              max={3.142}
+              step={0.01}
+              value={puntoActualEditor.rotY}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  rotY: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="campo-camara">
+            <span>Rotacion vertical (rotX): {puntoActualEditor.rotX.toFixed(3)}</span>
+            <input
+              type="range"
+              min={-1.571}
+              max={1.571}
+              step={0.01}
+              value={puntoActualEditor.rotX}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  rotX: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="campo-camara">
+            <span>Acercamiento (zoom): {(puntoActualEditor.zoom || 1).toFixed(2)}</span>
+            <input
+              type="range"
+              min={0.4}
+              max={4.5}
+              step={0.05}
+              value={puntoActualEditor.zoom || 1}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  zoom: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="campo-camara">
+            <span>Desplazar X: {(puntoActualEditor.panX || 0).toFixed(2)}</span>
+            <input
+              type="range"
+              min={-2.5}
+              max={2.5}
+              step={0.02}
+              value={puntoActualEditor.panX || 0}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  panX: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="campo-camara">
+            <span>Desplazar Y: {(puntoActualEditor.panY || 0).toFixed(2)}</span>
+            <input
+              type="range"
+              min={-2.5}
+              max={2.5}
+              step={0.02}
+              value={puntoActualEditor.panY || 0}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  panY: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="campo-camara">
+            <span>Desplazar Z: {(puntoActualEditor.panZ || 0).toFixed(2)}</span>
+            <input
+              type="range"
+              min={-2.5}
+              max={2.5}
+              step={0.02}
+              value={puntoActualEditor.panZ || 0}
+              onChange={(e) =>
+                actualizarPuntoVista({
+                  ...puntoActualEditor,
+                  panZ: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <p className="nota-camara">
+            Click izquierdo: rotar | Click derecho: desplazar X/Y (Shift + click derecho: eje Z) | Rueda: zoom.
+          </p>
+
+          <div className="herramienta-camara-acciones">
+            <button
+              type="button"
+              className="boton-dorado"
+              onClick={() => setVistasOcultas((ocultas) => !ocultas)}
+            >
+              {vistasOcultas ? "Mostrar vistas" : "Ocultar vistas"}
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={copiarPuntosVista}
+            >
+              Copiar JSON
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={restablecerPuntosVista}
+            >
+              Restablecer
+            </button>
+          </div>
+          {avisoCopiadoCamara && <p className="aviso-camara">{avisoCopiadoCamara}</p>}
+        </aside>
+      )}
+
+      {!vistasOcultas && (
       <nav className="lobby-navbar" aria-label="Navegacion principal del lobby">
         <div className="lobby-navbar-izq">
           <button
@@ -355,9 +790,31 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
             Entrada
           </button>
           <span className={`insignia-rol ${esDm ? "rol-dm" : "rol-jugador"}`}>
-            {esDm ? "SERVIDOR - DM" : "JUGADOR"}
+            {esDm ? "DM / JUGADOR" : "JUGADOR"}
           </span>
-          <span className="nav-usuario">{perfil.nombre_usuario}</span>
+          {!esDm && typeof onSolicitarSerDm === "function" && (
+            <button
+              type="button"
+              className="boton-dorado"
+              onClick={async () => {
+                await onSolicitarSerDm();
+                setAvisoUnion(
+                  "Solicitud aprobada: ahora cuentas con permisos de DM y Jugador."
+                );
+              }}
+            >
+              Solicitar ser DM
+            </button>
+          )}
+          <button
+            type="button"
+            className="nav-enlace nav-usuario"
+            onClick={() => setModalMiCuenta(true)}
+            title="Abrir Mi Cuenta y sincronizacion"
+          >
+            {perfil.nombre_usuario}
+            {colaPendiente.length > 0 ? ` (${colaPendiente.length})` : ""}
+          </button>
           <button
             type="button"
             className="boton-secundario"
@@ -376,9 +833,42 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
           </button>
         </div>
       </nav>
+      )}
 
-      <div className="lobby-cuerpo">
-        {seccionActiva === "lobby" ? (
+      {!vistasOcultas && (
+      <>
+      <div
+        className={`lobby-cuerpo habitacion-3d-escena zona-${zonaHabitacion} ${
+          enDesplazamiento3d ? "oculto-en-viaje" : ""
+        }`}
+      >
+        {!enDesplazamiento3d && (
+          <div className="habitacion-3d-camara" key={obtenerZona(seccionVisible)}>
+            {obtenerZona(seccionVisible) === "mesa-central" && esDm && (
+              <div className="mesa-central-barra">
+                <span className="sobretitulo">Mesa central del DM</span>
+                <div className="mesa-central-tabs">
+                  <button
+                    type="button"
+                    className={seccionVisible === "campanias" ? "activo" : ""}
+                    onClick={() => seleccionarSeccion("campanias")}
+                  >
+                    Campanias
+                  </button>
+                  {subSeccionesCampania.map((sub) => (
+                    <button
+                      type="button"
+                      key={sub.id}
+                      className={seccionVisible === sub.id ? "activo" : ""}
+                      onClick={() => seleccionarSeccion(sub.id)}
+                    >
+                      {sub.etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          {seccionVisible === "lobby" ? (
           <>
             <section className="lobby-bienvenida-barra">
               <div className="cartel-bienvenida">
@@ -432,7 +922,22 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
                 {campaniasVisibles.map((campania) => (
                   <article className="pergamino-card" key={campania.id}>
                     <span className="tachuela" aria-hidden="true" />
-                    <h3>{campania.nombre}</h3>
+                    <div className="pergamino-cabecera-media">
+                      <div className="pergamino-imagen-marco">
+                        {campania.imagen ? (
+                          <img src={campania.imagen} alt={`Imagen de ${campania.nombre}`} />
+                        ) : (
+                          <span>
+                            {(campania.nombre || "CP")
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((p) => p[0]?.toUpperCase() || "")
+                              .join("")}
+                          </span>
+                        )}
+                      </div>
+                      <h3>{campania.nombre}</h3>
+                    </div>
 
                     <div className="pergamino-etiquetas">
                       <span
@@ -470,14 +975,18 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
 
                     <div className="pergamino-bloque">
                       <h4>DESCRIPCION</h4>
-                      <p>{campania.descripcion}</p>
+                      <TextoExpandiblePergamino
+                        texto={campania.descripcion || "Sin descripcion registrada."}
+                        claseTexto="pergamino-descripcion-texto"
+                      />
                     </div>
 
                     <div className="pergamino-bloque">
                       <h4>REGLAMENTO</h4>
-                      <div className="pergamino-reglamento">
-                        {campania.reglamento || "Reglas estandar de la edicion activa."}
-                      </div>
+                      <TextoExpandiblePergamino
+                        texto={campania.reglamento || "Reglas estandar de la edicion activa."}
+                        claseTexto="pergamino-reglamento"
+                      />
                     </div>
 
                     <div className="pergamino-acciones-camp">
@@ -577,6 +1086,8 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
             />
           )
         )}
+          </div>
+        )}
       </div>
 
       <button
@@ -608,20 +1119,111 @@ export default function VistaLobby({ perfil, onCerrarSesion, onVolverBienvenida 
         </div>
 
         <ul className="menu-lateral-lista">
-          {elementosMenu.map((item) => (
-            <li key={item.id}>
+          <li>
+            <button
+              type="button"
+              className={`menu-lateral-item ${seccionActiva === "lobby" ? "activo" : ""}`}
+              onClick={() => seleccionarSeccion("lobby")}
+            >
+              <span>Tablon de campanias</span>
+              <small>Pared</small>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`menu-lateral-item ${seccionActiva === "personajes" ? "activo" : ""}`}
+              onClick={() => seleccionarSeccion("personajes")}
+            >
+              <span>Personajes</span>
+            </button>
+          </li>
+
+          {esDm && (
+            <li className="menu-grupo-dm">
               <button
                 type="button"
-                className={`menu-lateral-item ${seccionActiva === item.id ? "activo" : ""}`}
-                onClick={() => seleccionarSeccion(item.id)}
+                className={`menu-lateral-item ${
+                  seccionesMesaCentral.includes(seccionActiva) ? "activo" : ""
+                }`}
+                onClick={() => seleccionarSeccion("campanias")}
               >
-                <span>{item.etiqueta}</span>
-                {item.soloDm && <small>Solo DM</small>}
+                <span>Creacion de campanias</span>
+                <small>Mesa central</small>
               </button>
+
+              <ul className="menu-sublista">
+                {subSeccionesCampania.map((sub) => (
+                  <li key={sub.id}>
+                    <button
+                      type="button"
+                      className={`menu-subitem ${seccionActiva === sub.id ? "activo" : ""}`}
+                      onClick={() => seleccionarSeccion(sub.id)}
+                    >
+                      {sub.etiqueta}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </li>
-          ))}
+          )}
         </ul>
       </aside>
+      </>
+      )}
+
+      {/* Modal Mi Cuenta / Perfil de Usuario y Sincronizacion */}
+      {modalMiCuenta && (
+        <div className="modal-fondo" onClick={() => setModalMiCuenta(false)}>
+          <article
+            className="modal-npc-basico"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mi cuenta y sincronizacion"
+          >
+            <header className="hoja-cabecera">
+              <div>
+                <p className="hoja-etiqueta">Perfil de usuario</p>
+                <h3>{perfil.nombre_usuario}</h3>
+                <p className="hoja-subtitulo">
+                  {perfil.email || "Cuenta local"} · {esDm ? "DM / Jugador" : "Jugador"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={() => setModalMiCuenta(false)}
+              >
+                Cerrar
+              </button>
+            </header>
+
+            <div className="npc-basico-detalles">
+              <p>
+                <strong>Estado de red:</strong>{" "}
+                {enLinea ? "Conectado a internet (envio directo a MySQL)" : "Sin conexion (guardando en localStorage)"}
+              </p>
+              <p>
+                <strong>Cambios pendientes por sincronizar:</strong> {colaPendiente.length}
+              </p>
+            </div>
+
+            <footer className="hoja-pie">
+              <button
+                type="button"
+                className="boton-dorado"
+                disabled={!enLinea || colaPendiente.length === 0 || sincronizando}
+                onClick={sincronizarPendientesConMysql}
+              >
+                {sincronizando
+                  ? "Sincronizando..."
+                  : `Sincronizar con MySQL (${colaPendiente.length})`}
+              </button>
+            </footer>
+          </article>
+        </div>
+      )}
 
       {/* Modal de confirmacion y razones de abandono */}
       {modalAbandonar && (

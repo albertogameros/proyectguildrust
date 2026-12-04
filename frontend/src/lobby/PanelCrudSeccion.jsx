@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import QRCode from "qrcode";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
 import ModalCrearCampania from "./ModalCrearCampania";
 import ModalCrearMapa from "./ModalCrearMapa";
 import ModalCrearNpc from "./ModalCrearNpc";
 import ModalCrearObjeto from "./ModalCrearObjeto";
 import ModalCrearPersonaje from "./ModalCrearPersonaje";
+import {
+  construirEnlaceInvitacion,
+  generarTokenInvitacion,
+} from "./invitacionesCampania";
 
 /**
  * Panel CRUD reutilizable:
@@ -41,6 +47,11 @@ export default function PanelCrudSeccion({
   const [npcDetalle, setNpcDetalle] = useState(null);
   const [objetoDetalle, setObjetoDetalle] = useState(null);
   const [menuObjeto, setMenuObjeto] = useState(null);
+  const [menuCampania, setMenuCampania] = useState(null);
+  const [menuPersonaje, setMenuPersonaje] = useState(null);
+  const [campaniaQr, setCampaniaQr] = useState(null);
+  const [qrCampaniaDataUrl, setQrCampaniaDataUrl] = useState("");
+  const [enlaceQrCopiado, setEnlaceQrCopiado] = useState(false);
 
   useEffect(() => {
     function cerrarConEscape(evento) {
@@ -50,12 +61,51 @@ export default function PanelCrudSeccion({
         setNpcDetalle(null);
         setObjetoDetalle(null);
         setMenuObjeto(null);
+        setMenuCampania(null);
+        setMenuPersonaje(null);
+        setCampaniaQr(null);
         setModalAbierto(false);
       }
     }
+    function cerrarMenusGlobales() {
+      setMenuCampania(null);
+      setMenuPersonaje(null);
+    }
     window.addEventListener("keydown", cerrarConEscape);
-    return () => window.removeEventListener("keydown", cerrarConEscape);
+    window.addEventListener("click", cerrarMenusGlobales);
+    return () => {
+      window.removeEventListener("keydown", cerrarConEscape);
+      window.removeEventListener("click", cerrarMenusGlobales);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!campaniaQr) {
+      setQrCampaniaDataUrl("");
+      setEnlaceQrCopiado(false);
+      return;
+    }
+    let cancelado = false;
+    const token = campaniaQr.tokenInvitacion || generarTokenInvitacion();
+    const enlace = construirEnlaceInvitacion(token);
+    QRCode.toDataURL(enlace, {
+      width: 240,
+      margin: 1,
+      color: {
+        dark: "#2b1d10",
+        light: "#fdf8ec",
+      },
+    })
+      .then((url) => {
+        if (!cancelado) setQrCampaniaDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelado) setQrCampaniaDataUrl("");
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [campaniaQr]);
 
   function actualizarCampo(nombre, valor) {
     setFormulario((anterior) => ({ ...anterior, [nombre]: valor }));
@@ -170,14 +220,44 @@ export default function PanelCrudSeccion({
             Aun no hay elementos registrados. Pulsa &quot;+ Nuevo registro&quot; para comenzar.
           </p>
         ) : modoVista === "fichas" ? (
-          <div className="fichas-personajes-rejilla">
-            {registros.map((registro) => (
+          (() => {
+            const personajesNormales = registros.filter((r) => !r.personajeHistoria);
+            const personajesHistoria = registros.filter((r) => Boolean(r.personajeHistoria));
+
+            // Agrupar personajes de historia por cada campania dedicada
+            const gruposHistoria = new Map();
+            for (const pj of personajesHistoria) {
+              const listaCamps =
+                Array.isArray(pj.campaniasDedicadas) && pj.campaniasDedicadas.length > 0
+                  ? pj.campaniasDedicadas
+                  : ["Sin campania asignada"];
+              for (const nombreCamp of listaCamps) {
+                if (!gruposHistoria.has(nombreCamp)) {
+                  gruposHistoria.set(nombreCamp, []);
+                }
+                gruposHistoria.get(nombreCamp).push(pj);
+              }
+            }
+
+            const renderizarFicha = (registro, esHistoria) => (
               <button
                 type="button"
-                className="ficha-personaje"
-                key={registro.id}
+                className={`ficha-personaje ${esHistoria ? "ficha-historia" : ""}`}
+                key={`${esHistoria ? "hist-" : ""}${registro.id}`}
                 onClick={(evento) => manejarClickFicha(evento, registro)}
                 onDoubleClick={(evento) => manejarDobleClickFicha(evento, registro)}
+                onContextMenu={(evento) => {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  setPopover(null);
+                  const x = Math.min(evento.clientX, window.innerWidth - 230);
+                  const y = Math.min(evento.clientY, window.innerHeight - 190);
+                  setMenuPersonaje({
+                    personaje: registro,
+                    x: Math.max(8, x),
+                    y: Math.max(8, y),
+                  });
+                }}
               >
                 <div className="ficha-imagen-marco">
                   {registro.imagenUrl ? (
@@ -188,6 +268,7 @@ export default function PanelCrudSeccion({
                     </span>
                   )}
                   <span className="ficha-nivel">Nv. {registro.nivel || 1}</span>
+                  {esHistoria && <span className="ficha-badge-historia">HISTORIA</span>}
                 </div>
                 <div className="ficha-pie">
                   <strong>{registro.nombre}</strong>
@@ -196,8 +277,40 @@ export default function PanelCrudSeccion({
                   </small>
                 </div>
               </button>
-            ))}
-          </div>
+            );
+
+            return (
+              <div className="personajes-secciones">
+                {personajesNormales.length > 0 && (
+                  <div className="fichas-personajes-rejilla">
+                    {personajesNormales.map((registro) => renderizarFicha(registro, false))}
+                  </div>
+                )}
+
+                {personajesHistoria.length > 0 && (
+                  <section className="personajes-historia-seccion">
+                    <header className="personajes-historia-cabecera">
+                      <h4>Personajes de historia por campania</h4>
+                      <span>{personajesHistoria.length} personaje(s)</span>
+                    </header>
+
+                    <div className="personajes-historia-grupos">
+                      {Array.from(gruposHistoria.entries()).map(([nombreCampania, lista]) => (
+                        <div className="personajes-historia-grupo" key={nombreCampania}>
+                          <h5 className="personajes-historia-campania-titulo">
+                            {nombreCampania}
+                          </h5>
+                          <div className="fichas-personajes-rejilla">
+                            {lista.map((registro) => renderizarFicha(registro, true))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            );
+          })()
         ) : modoVista === "mapas" ? (
           <div className="papiros-mapas-rejilla">
             {registros.map((mapa) => (
@@ -330,6 +443,95 @@ export default function PanelCrudSeccion({
               })}
             </div>
           </div>
+        ) : tipoModal === "campania" ? (
+          <ul className="campanias-tickets-lista">
+            {registros.map((registro) => {
+              const iniciales = (registro.nombre || "CP")
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() || "")
+                .join("");
+              return (
+                <li
+                  className="campania-ticket"
+                  key={registro.id}
+                  onContextMenu={(evento) => {
+                    evento.preventDefault();
+                    evento.stopPropagation();
+                    const x = Math.min(evento.clientX, window.innerWidth - 190);
+                    const y = Math.min(evento.clientY, window.innerHeight - 150);
+                    setMenuCampania({
+                      campania: registro,
+                      x: Math.max(8, x),
+                      y: Math.max(8, y),
+                    });
+                  }}
+                >
+                  <div className="campania-ticket-imagen">
+                    {registro.imagen ? (
+                      <img src={registro.imagen} alt={`Imagen de ${registro.nombre}`} />
+                    ) : (
+                      <span>{iniciales || "CP"}</span>
+                    )}
+                  </div>
+
+                  <div className="campania-ticket-cuerpo">
+                    <div className="campania-ticket-cabecera">
+                      <strong>{registro.nombre || registro.titulo}</strong>
+                      <div className="campania-ticket-etiquetas">
+                        <span
+                          className={`etiqueta-estado ${
+                            registro.estado === "INICIADA" ? "iniciada" : "espera"
+                          }`}
+                        >
+                          {registro.estado || "EN ESPERA"}
+                        </span>
+                        <span className="campania-ticket-tag">
+                          {registro.edicion || "D&D 5e (2014)"}
+                        </span>
+                        <span className="campania-ticket-tag">
+                          {registro.privacidad === "privada" ? "Privada (QR)" : "Publica"}
+                        </span>
+                        {registro.personajesHistoria && (
+                          <span className="campania-ticket-tag historia">
+                            Personajes de historia
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="campania-ticket-desc">
+                      {registro.descripcion || "Sin descripcion registrada."}
+                    </p>
+
+                    <div className="campania-ticket-meta">
+                      <span>Cupo: {registro.jugadores || `0/${registro.cupoMaximo || 4}`}</span>
+                      <span>Dificultad: {Number(registro.dificultad) || 0}/5</span>
+                      <span>Nivel min.: {registro.nivelMinimo || 1}</span>
+                      {registro.horario && <span>Horario: {registro.horario}</span>}
+                    </div>
+                  </div>
+
+                  <div className="campania-ticket-talon">
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      onClick={() => abrirModalEdicion(registro)}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="boton-peligro"
+                      onClick={() => onEliminar(registro.id)}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <ul className="crud-lista">
             {registros.map((registro) => (
@@ -366,58 +568,304 @@ export default function PanelCrudSeccion({
         )}
       </div>
 
-      {/* Ventana pequena flotante desde la posicion del clic */}
-      {popover && (
-        <div
-          className="popover-personaje"
-          style={{ left: `${popover.x}px`, top: `${popover.y}px` }}
-          onClick={(evento) => evento.stopPropagation()}
-          role="dialog"
-          aria-label={`Datos basicos de ${popover.registro.nombre}`}
-        >
-          <div className="popover-cabecera">
-            <strong>{popover.registro.nombre}</strong>
-            <span>Nv. {popover.registro.nivel || 1}</span>
-          </div>
-          <p className="popover-sub">
-            {popover.registro.raza || "Sin raza"} / {popover.registro.clase || "Sin clase"}
-          </p>
-          <p className="popover-desc">
-            {popover.registro.trasfondo || "Sin trasfondo registrado."}
-          </p>
-          <div className="popover-acciones">
-            <button
-              type="button"
-              className="boton-dorado"
-              onClick={() => {
-                setHojaPersonaje(popover.registro);
-                setPopover(null);
-              }}
+      {/* Modal pequeno estilo hoja de "Se busca" del viejo oeste al dar clic */}
+      {popover &&
+        createPortal(
+          <div className="modal-fondo" onClick={() => setPopover(null)}>
+            <article
+              className={`modal-se-busca ${
+                popover.registro.personajeHistoria ? "historia" : ""
+              }`}
+              onClick={(evento) => evento.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Cartel de informacion basica de ${popover.registro.nombre}`}
             >
-              Hoja
-            </button>
-            <button
-              type="button"
-              className="boton-secundario"
-              onClick={() => abrirModalEdicion(popover.registro)}
-            >
-              Editar
-            </button>
-            <button
-              type="button"
-              className="boton-peligro"
-              onClick={() => {
-                onEliminar(popover.registro.id);
-                setPopover(null);
-              }}
-            >
-              Borrar
-            </button>
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                className="se-busca-cerrar"
+                onClick={() => setPopover(null)}
+                aria-label="Cerrar"
+              >
+                &times;
+              </button>
+
+              <header className="se-busca-encabezado">
+                <span className="se-busca-lema">SE BUSCA</span>
+                <small>
+                  {popover.registro.personajeHistoria
+                    ? "PERSONAJE DE HISTORIA"
+                    : "AVENTURERO DEL GREMIO"}
+                </small>
+              </header>
+
+              <div className="se-busca-retrato">
+                {popover.registro.imagenUrl ? (
+                  <img
+                    src={popover.registro.imagenUrl}
+                    alt={`Retrato de ${popover.registro.nombre}`}
+                  />
+                ) : (
+                  <span aria-hidden="true">
+                    {obtenerIniciales(popover.registro.nombre)}
+                  </span>
+                )}
+              </div>
+
+              <div className="se-busca-identidad">
+                <h3>{popover.registro.nombre}</h3>
+                <p>
+                  {popover.registro.raza || "Sin raza"} · {popover.registro.clase || "Sin clase"}
+                  {popover.registro.subclase ? ` (${popover.registro.subclase})` : ""} · Nivel{" "}
+                  {popover.registro.nivel || 1}
+                </p>
+                <small>
+                  {popover.registro.alineamiento || "Neutral"} ·{" "}
+                  {popover.registro.trasfondoTipo || "Aventurero"}
+                </small>
+              </div>
+
+              <div className="se-busca-atributos">
+                {[
+                  ["FUE", popover.registro.fuerza],
+                  ["DES", popover.registro.destreza],
+                  ["CON", popover.registro.constitucion],
+                  ["INT", popover.registro.inteligencia],
+                  ["SAB", popover.registro.sabiduria],
+                  ["CAR", popover.registro.carisma],
+                ].map(([etq, val]) => (
+                  <div className="se-busca-atr" key={etq}>
+                    <span>{etq}</span>
+                    <strong>{val ?? 10}</strong>
+                  </div>
+                ))}
+              </div>
+
+              <p className="se-busca-desc">
+                {popover.registro.trasfondo || "Sin notas o trasfondo registrado."}
+              </p>
+
+              {popover.registro.personajeHistoria &&
+                popover.registro.campaniasDedicadas?.length > 0 && (
+                  <p className="se-busca-campanias">
+                    <strong>Campanias:</strong> {popover.registro.campaniasDedicadas.join(", ")}
+                  </p>
+                )}
+            </article>
+          </div>,
+          document.body
+        )}
+
+      {/* Menu contextual con clic derecho para fichas de personajes */}
+      {menuPersonaje &&
+        createPortal(
+          <ul
+            className="menu-contextual-objeto"
+            style={{ left: `${menuPersonaje.x}px`, top: `${menuPersonaje.y}px` }}
+            onClick={(e) => e.stopPropagation()}
+            role="menu"
+          >
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  const objetivo = menuPersonaje.personaje;
+                  setMenuPersonaje(null);
+                  setPopover(null);
+                  setHojaPersonaje(objetivo);
+                }}
+              >
+                Editar hoja de personaje
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  const { id, ...resto } = menuPersonaje.personaje;
+                  setMenuPersonaje(null);
+                  onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+                }}
+              >
+                Duplicar personaje
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  const objetivo = menuPersonaje.personaje;
+                  const seraHistoria = !objetivo.personajeHistoria;
+                  setMenuPersonaje(null);
+                  onGuardar(
+                    {
+                      ...objetivo,
+                      personajeHistoria: seraHistoria,
+                      campaniasDedicadas: seraHistoria ? objetivo.campaniasDedicadas || [] : [],
+                    },
+                    objetivo.id
+                  );
+                }}
+              >
+                {menuPersonaje.personaje.personajeHistoria
+                  ? "Convertir en personaje normal"
+                  : "Convertir en personaje de historia"}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="opcion-eliminar"
+                onClick={() => {
+                  const idObjetivo = menuPersonaje.personaje.id;
+                  setMenuPersonaje(null);
+                  setPopover(null);
+                  onEliminar(idObjetivo);
+                }}
+              >
+                Eliminar personaje
+              </button>
+            </li>
+          </ul>,
+          document.body
+        )}
 
       {/* Menu contextual no radial para objetos del baul (clic derecho) */}
+      {menuCampania &&
+        createPortal(
+          <ul
+            className="menu-contextual-objeto"
+            style={{ left: `${menuCampania.x}px`, top: `${menuCampania.y}px` }}
+            onClick={(e) => e.stopPropagation()}
+            role="menu"
+          >
+            {menuCampania.campania.privacidad === "privada" && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const objetivo = menuCampania.campania;
+                    setMenuCampania(null);
+                    if (!objetivo.tokenInvitacion) {
+                      const nuevoToken = generarTokenInvitacion();
+                      const actualizada = { ...objetivo, tokenInvitacion: nuevoToken };
+                      onGuardar(actualizada, objetivo.id);
+                      setCampaniaQr(actualizada);
+                    } else {
+                      setCampaniaQr(objetivo);
+                    }
+                  }}
+                >
+                  Mostrar QR
+                </button>
+              </li>
+            )}
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  const objetivo = menuCampania.campania;
+                  setMenuCampania(null);
+                  abrirModalEdicion(objetivo);
+                }}
+              >
+                Editar
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="opcion-eliminar"
+                onClick={() => {
+                  const idObjetivo = menuCampania.campania.id;
+                  setMenuCampania(null);
+                  onEliminar(idObjetivo);
+                }}
+              >
+                Eliminar
+              </button>
+            </li>
+          </ul>,
+          document.body
+        )}
+
+      {/* Modal de codigo QR para invitacion a campania privada */}
+      {campaniaQr &&
+        createPortal(
+          <div className="modal-fondo" onClick={() => setCampaniaQr(null)}>
+            <article
+              className="modal-qr-campania"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Codigo QR de invitacion para ${campaniaQr.nombre}`}
+            >
+              <header className="camp-cabecera">
+                <div>
+                  <h3>INVITACION POR CODIGO QR</h3>
+                  <small>{campaniaQr.nombre}</small>
+                </div>
+                <button
+                  type="button"
+                  className="dnd-cerrar"
+                  onClick={() => setCampaniaQr(null)}
+                  aria-label="Cerrar"
+                >
+                  &times;
+                </button>
+              </header>
+
+              <div className="modal-qr-cuerpo">
+                <div className="modal-qr-visor">
+                  {qrCampaniaDataUrl ? (
+                    <img
+                      src={qrCampaniaDataUrl}
+                      alt={`Codigo QR de ${campaniaQr.nombre}`}
+                      width={220}
+                      height={220}
+                    />
+                  ) : (
+                    <span>Generando QR...</span>
+                  )}
+                </div>
+
+                <p className="modal-qr-nota">
+                  Comparte este codigo QR o enlace para que los jugadores se unan a la campania
+                  privada.
+                </p>
+
+                <div className="camp-invitacion-enlace-fila">
+                  <input
+                    type="text"
+                    readOnly
+                    value={construirEnlaceInvitacion(campaniaQr.tokenInvitacion || "")}
+                    aria-label="Enlace de invitacion"
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <button
+                    type="button"
+                    className="camp-estrella-btn activa"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          construirEnlaceInvitacion(campaniaQr.tokenInvitacion || "")
+                        );
+                        setEnlaceQrCopiado(true);
+                        setTimeout(() => setEnlaceQrCopiado(false), 2200);
+                      } catch {
+                        setEnlaceQrCopiado(false);
+                      }
+                    }}
+                  >
+                    {enlaceQrCopiado ? "Copiado" : "Copiar enlace"}
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>,
+          document.body
+        )}
+
       {menuObjeto && (
         <ul
           className="menu-contextual-objeto"
@@ -599,6 +1047,7 @@ export default function PanelCrudSeccion({
           personajeInicial={
             editandoId ? registros.find((r) => r.id === editandoId) || null : null
           }
+          campanias={campanias}
           onGuardar={(datosPersonaje) => {
             onGuardar(datosPersonaje, editandoId);
             cerrarModal();
@@ -669,7 +1118,8 @@ export default function PanelCrudSeccion({
         tipoModal !== "campania" &&
         tipoModal !== "mapa" &&
         tipoModal !== "npc" &&
-        tipoModal !== "objeto" && (
+        tipoModal !== "objeto" &&
+        createPortal(
         <div className="modal-fondo" onClick={cerrarModal}>
           <div
             className="modal-panel"
@@ -739,7 +1189,8 @@ export default function PanelCrudSeccion({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

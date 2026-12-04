@@ -399,3 +399,64 @@ h1 {
   color: var(--apagado);
   font-size: 11px;
 }
+
+/* Pestanas y mensajes de autenticacion (Login, SignIn, Recuperar) */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.auth-tabs button {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  background: rgba(25, 20, 15, 0.7);
+  color: var(--apagado);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-tabs button.activo {
+  border-color: var(--bronce);
+  background: rgba(211, 167, 98, 0.16);
+  color: var(--pergamino);
+}
+
+.mensaje-exito {
+  margin: 14px 0 0;
+  color: #a3d9a5;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.captcha-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.captcha-reto {
+  padding: 10px 12px;
+  border: 1px dashed rgba(211, 167, 98, 0.55);
+  background: rgba(19, 17, 14, 0.65);
+  color: var(--bronce);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.captcha-fila input {
+  width: 110px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(238, 230, 212, 0.2);
+  background: rgba(19, 17, 14, 0.48);
+  color: var(--pergamino);
+}
+
+.captcha-fila .boton-secundario {
+  margin-left: 0;
+}

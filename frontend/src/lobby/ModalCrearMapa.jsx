@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./modalCrearMapa.scss";
 
 const TIPOS_MAPA = ["Escenografia", "Combate", "Otros"];
@@ -331,7 +332,7 @@ export default function ModalCrearMapa({
           { id: "npc-demo-2", nombre: "Emboscador Goblin" },
         ];
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <article
         className="modal-mapa-panel"
@@ -762,6 +763,7 @@ export default function ModalCrearMapa({
           </div>
         </form>
       </article>
-    </div>
+    </div>,
+    document.body
   );
 }

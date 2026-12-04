@@ -112,3 +112,66 @@
   font-size: 11px;
   letter-spacing: 0.6px;
 }
+
+/* Puerta completamente centrada y fija + cartel desplazado proporcionalmente al lado */
+.bienvenida-posada {
+  position: relative;
+  width: 100%;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 12px 0 18px;
+}
+
+.bloque-puerta-grande {
+  margin-bottom: 0;
+}
+
+.puerta-marco-80 {
+  width: 75vw;
+  max-width: 1200px;
+  height: 76vh;
+  max-height: 780px;
+  min-height: 360px;
+  border-radius: 38vw 38vw 4px 4px;
+  border-width: 4px;
+}
+
+.puerta-indicacion-posada {
+  margin: 14px 0 0;
+  color: #f3d691;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.cartel-posada-bienvenida {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  z-index: 6;
+  transform: translateY(-50%);
+  width: min(220px, 20vw);
+  min-width: 160px;
+  padding: 20px 18px;
+  border: 3px solid #1b1109;
+  border-radius: 6px;
+  outline: 2px solid rgba(211, 167, 98, 0.65);
+  background: linear-gradient(180deg, #4b311c 0%, #2d1d10 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  display: grid;
+  gap: 8px;
+}
+
+.cartel-posada-bienvenida h1 {
+  font-size: 26px;
+  color: #f5d896;
+}
+
+.cartel-posada-bienvenida p {
+  margin: 0;
+  color: var(--pergamino);
+  font-size: 13px;
+}

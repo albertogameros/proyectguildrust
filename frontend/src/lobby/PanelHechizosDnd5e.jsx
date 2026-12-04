@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { obtenerGruposCantripsPasivos } from "./cantripsPasivos5e";
 
 // Tabla oficial de espacios de conjuro D&D 5e para lanzadores completos (Mago, Bardo, Clerigo, Druida, Hechicero)
 const ESPACIOS_LANZADOR_COMPLETO = {
@@ -55,7 +56,9 @@ function nivelPersonajeParaDesbloquear(nivelConjuro, clase) {
  * Hoja tradicional de Trucos y Hechizos D&D 5e (Niveles 0 a 9 en 3 columnas).
  */
 export default function PanelHechizosDnd5e({
+  razaActual = "",
   claseActual,
+  subclaseActual = "",
   nivelPersonaje,
   aptitudEtiqueta,
   modAptitudTexto,
@@ -84,6 +87,65 @@ export default function PanelHechizosDnd5e({
       }
   );
   const [borradores, setBorradores] = useState({});
+  const [mostrarCantripsPasivos, setMostrarCantripsPasivos] = useState(true);
+
+  const gruposCantrips = obtenerGruposCantripsPasivos({
+    raza: razaActual,
+    clase: claseActual,
+    subclase: subclaseActual,
+  });
+
+  const trucosActuales = conjurosPorNivel[0] || [];
+  const nombresTrucosActuales = new Set(
+    trucosActuales.map((t) => String(t.nombre || "").trim().toLowerCase())
+  );
+
+  function alternarTrucoPasivo(nombreTruco, grupo) {
+    const clave = nombreTruco.trim().toLowerCase();
+    if (nombresTrucosActuales.has(clave)) {
+      setConjurosPorNivel((prev) => ({
+        ...prev,
+        0: (prev[0] || []).filter(
+          (item) => String(item.nombre || "").trim().toLowerCase() !== clave
+        ),
+      }));
+      return;
+    }
+
+    // Si el grupo tiene limite de seleccion de opciones, verificar cuantos ya estan elegidos
+    if (grupo && grupo.cantidad > 0 && grupo.opciones.includes(nombreTruco)) {
+      const elegidosDelGrupo = grupo.opciones.filter((op) =>
+        nombresTrucosActuales.has(op.trim().toLowerCase())
+      );
+      if (elegidosDelGrupo.length >= grupo.cantidad) {
+        return;
+      }
+    }
+
+    setConjurosPorNivel((prev) => ({
+      ...prev,
+      0: [
+        ...(prev[0] || []),
+        {
+          id: `truco-pasivo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          nombre: nombreTruco,
+          preparado: true,
+        },
+      ],
+    }));
+  }
+
+  function deshacerGrupoCantrips(grupo) {
+    const todosDelGrupo = new Set(
+      [...(grupo.fijos || []), ...(grupo.opciones || [])].map((n) => n.trim().toLowerCase())
+    );
+    setConjurosPorNivel((prev) => ({
+      ...prev,
+      0: (prev[0] || []).filter(
+        (item) => !todosDelGrupo.has(String(item.nombre || "").trim().toLowerCase())
+      ),
+    }));
+  }
 
   function restablecerEspaciosOficiales() {
     setEspacios(calcularEspaciosPorNivel(nivelPersonaje, claseActual));
@@ -164,6 +226,98 @@ export default function PanelHechizosDnd5e({
       </div>
 
       {/* Rejilla oficial de 3 columnas: (0,1,2) | (3,4,5) | (6,7,8,9) */}
+      {gruposCantrips.length > 0 && (
+        <section className="cantrips-pasivos-panel" aria-label="Cantrips pasivos recomendados">
+          <header className="cantrips-pasivos-cab">
+            <strong>CANTRIPS / TRUCOS PASIVOS (RAZA, CLASE Y SUBCLASE)</strong>
+            <button
+              type="button"
+              className="hoja5e-btn-mini"
+              onClick={() => setMostrarCantripsPasivos((prev) => !prev)}
+            >
+              {mostrarCantripsPasivos ? "Ocultar" : "Mostrar"}
+            </button>
+          </header>
+
+          {mostrarCantripsPasivos && (
+            <div className="cantrips-pasivos-grupos">
+              {gruposCantrips.map((grupo) => {
+                const elegidosOpciones = (grupo.opciones || []).filter((op) =>
+                  nombresTrucosActuales.has(op.trim().toLowerCase())
+                );
+                const algunoDelGrupoActivo =
+                  elegidosOpciones.length > 0 ||
+                  (grupo.fijos || []).some((f) =>
+                    nombresTrucosActuales.has(f.trim().toLowerCase())
+                  );
+
+                return (
+                  <div className="cantrips-pasivos-grupo" key={grupo.id}>
+                    <div className="cantrips-grupo-cab">
+                      <div>
+                        <span className="cantrips-origen-badge">{grupo.origen}</span>
+                        <strong>{grupo.titulo}</strong>
+                        {grupo.cantidad > 0 && (
+                          <span>
+                            {" "}
+                            · Elige {elegidosOpciones.length}/{grupo.cantidad}
+                          </span>
+                        )}
+                      </div>
+                      {algunoDelGrupoActivo && (
+                        <button
+                          type="button"
+                          className="hoja5e-btn-mini"
+                          onClick={() => deshacerGrupoCantrips(grupo)}
+                        >
+                          Deshacer
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="cantrips-opciones-lista">
+                      {(grupo.fijos || []).map((fijo) => {
+                        const activo = nombresTrucosActuales.has(fijo.trim().toLowerCase());
+                        return (
+                          <button
+                            type="button"
+                            key={`fijo-${fijo}`}
+                            className={`cantrip-opcion-btn ${activo ? "activo" : ""}`}
+                            onClick={() => alternarTrucoPasivo(fijo, grupo)}
+                          >
+                            {activo ? "Asignado: " : "+ Asignar: "}
+                            {fijo}
+                          </button>
+                        );
+                      })}
+
+                      {(grupo.opciones || []).map((opcion) => {
+                        const activo = nombresTrucosActuales.has(opcion.trim().toLowerCase());
+                        const limiteAlcanzado =
+                          !activo &&
+                          grupo.cantidad > 0 &&
+                          elegidosOpciones.length >= grupo.cantidad;
+                        return (
+                          <button
+                            type="button"
+                            key={`op-${opcion}`}
+                            className={`cantrip-opcion-btn ${activo ? "activo" : ""}`}
+                            disabled={limiteAlcanzado}
+                            onClick={() => alternarTrucoPasivo(opcion, grupo)}
+                          >
+                            {opcion}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="hechizos-columnas">
         {COLUMNAS_NIVELES.map((columna, idxCol) => (
           <div className="hechizos-columna" key={idxCol}>

@@ -5,3 +5,13 @@
 /.env
 /build
 commands.txt
+AGENTS.md
+
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.env.*
+Thumbs.db
+.DS_Store

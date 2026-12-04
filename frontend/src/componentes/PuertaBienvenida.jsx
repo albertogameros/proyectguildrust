@@ -1,11 +1,68 @@
 import { useEffect, useRef, useState } from "react";
 import "./puertaBienvenida.scss";
 
-const RETRASO_CRUCE_MS = 680;
+const RETRASO_CRUCE_MS = 1050;
 
 /**
- * Imagen interactiva de puerta medieval en la vista de bienvenida.
- * Al hacer clic ejecuta la animacion de apertura y notifica el cruce de habitacion.
+ * Sintetiza con Web Audio API un chillido de puerta de madera seguido de pasos.
+ */
+function reproducirSonidoPuertaYPasos() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const ahora = ctx.currentTime;
+
+    // 1. Chillido de bisagra de puerta (0.0s - 0.52s)
+    const osc = ctx.createOscillator();
+    const filtro = ctx.createBiquadFilter();
+    const ganancia = ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(340, ahora);
+    osc.frequency.exponentialRampToValueAtTime(760, ahora + 0.22);
+    osc.frequency.exponentialRampToValueAtTime(290, ahora + 0.5);
+
+    filtro.type = "bandpass";
+    filtro.frequency.setValueAtTime(620, ahora);
+    filtro.Q.setValueAtTime(6, ahora);
+
+    ganancia.gain.setValueAtTime(0.001, ahora);
+    ganancia.gain.linearRampToValueAtTime(0.14, ahora + 0.08);
+    ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.52);
+
+    osc.connect(filtro);
+    filtro.connect(ganancia);
+    ganancia.connect(ctx.destination);
+    osc.start(ahora);
+    osc.stop(ahora + 0.54);
+
+    // 2. Pasos sobre madera al cruzar (0.48s, 0.72s, 0.94s)
+    const tiemposPasos = [0.48, 0.72, 0.94];
+    for (const offset of tiemposPasos) {
+      const pasoOsc = ctx.createOscillator();
+      const pasoGain = ctx.createGain();
+      pasoOsc.type = "triangle";
+      pasoOsc.frequency.setValueAtTime(125, ahora + offset);
+      pasoOsc.frequency.exponentialRampToValueAtTime(48, ahora + offset + 0.09);
+
+      pasoGain.gain.setValueAtTime(0.001, ahora + offset);
+      pasoGain.gain.linearRampToValueAtTime(0.24, ahora + offset + 0.015);
+      pasoGain.gain.exponentialRampToValueAtTime(0.001, ahora + offset + 0.11);
+
+      pasoOsc.connect(pasoGain);
+      pasoGain.connect(ctx.destination);
+      pasoOsc.start(ahora + offset);
+      pasoOsc.stop(ahora + offset + 0.12);
+    }
+  } catch {
+    // Si el navegador bloquea audio, continuar la animacion sin error
+  }
+}
+
+/**
+ * Puerta grande (80% de la vista) en la pantalla de bienvenida.
+ * Al hacer clic reproduce chillido de puerta + pasos, se abre y cruza al salon.
  */
 export default function PuertaBienvenida({ onEntrar }) {
   const [abierta, setAbierta] = useState(false);
@@ -20,6 +77,7 @@ export default function PuertaBienvenida({ onEntrar }) {
   function manejarClickPuerta() {
     if (abierta) return;
     setAbierta(true);
+    reproducirSonidoPuertaYPasos();
 
     temporizadorCruce.current = window.setTimeout(() => {
       if (typeof onEntrar === "function") {
@@ -29,15 +87,15 @@ export default function PuertaBienvenida({ onEntrar }) {
   }
 
   return (
-    <div className="bloque-puerta">
+    <div className="bloque-puerta bloque-puerta-grande">
       <button
         type="button"
         className={`puerta-boton ${abierta ? "abierta" : ""}`}
         onClick={manejarClickPuerta}
-        aria-label="Abrir puerta de la taberna y entrar al salon"
+        aria-label="Abrir puerta de la posada y entrar"
         aria-expanded={abierta}
       >
-        <span className="puerta-marco" aria-hidden="true">
+        <span className="puerta-marco puerta-marco-80" aria-hidden="true">
           <span className="puerta-interior" />
 
           <span className="puerta-hoja puerta-hoja-izquierda">
@@ -67,8 +125,8 @@ export default function PuertaBienvenida({ onEntrar }) {
           </span>
         </span>
       </button>
-      <p className="puerta-indicacion">
-        {abierta ? "Abriendo paso al salon..." : "Haz clic en la puerta para entrar"}
+      <p className="puerta-indicacion-posada">
+        {abierta ? "Abriendo paso a la posada..." : "La posada esta por abrir, pasa!"}
       </p>
     </div>
   );

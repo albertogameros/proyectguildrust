@@ -51,7 +51,8 @@ export default function SesionInGame({
   onCerrarSesionCampania,
   onSalirSesion,
 }) {
-  const esDm = perfil.rol === "director_juego";
+  // Un DM tambien es jugador: solo controla como DM sus propias campanas
+  const esDm = perfil.rol === "director_juego" && campania.dm === perfil.nombre_usuario;
   const numeroSesionActual = Number(campania.sesion) || 1;
   const claveHistorial = `guild_historial_campania_${campania.id}`;
   const [indiceEtapa, setIndiceEtapa] = useState(0);

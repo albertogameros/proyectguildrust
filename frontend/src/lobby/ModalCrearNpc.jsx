@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import RecortadorRetrato from "../componentes/RecortadorRetrato";
 import { ALINEAMIENTOS, ATRIBUTOS, RAZAS_5E, calcularModificador } from "./datosDnd5e";
 import "./modalCrearNpc.scss";
@@ -193,7 +194,7 @@ export default function ModalCrearNpc({
     });
   }
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <article
         className="modal-npc-panel"
@@ -516,6 +517,7 @@ export default function ModalCrearNpc({
           </div>
         </form>
       </article>
-    </div>
+    </div>,
+    document.body
   );
 }

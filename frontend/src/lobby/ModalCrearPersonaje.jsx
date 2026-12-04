@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import CapaDados3D from "../componentes/CapaDados3D";
+import RecortadorRetrato from "../componentes/RecortadorRetrato";
 import {
   ALINEAMIENTOS,
   ATRIBUTOS,
   CLASES_5E,
   RAZAS_5E,
   RETRATOS_SISTEMA,
+  SUBCLASES_5E,
   TRASFONDOS,
   calcularModificador,
 } from "./datosDnd5e";
@@ -42,6 +46,7 @@ function tirar4d6() {
 
 export default function ModalCrearPersonaje({
   personajeInicial = null,
+  campanias = [],
   onGuardar,
   onCerrar,
 }) {
@@ -59,10 +64,29 @@ export default function ModalCrearPersonaje({
   );
   const [raza, setRaza] = useState(personajeInicial?.raza || "Humano");
   const [clase, setClase] = useState(personajeInicial?.clase || "Guerrero");
+  const [subclase, setSubclase] = useState(
+    personajeInicial?.subclase || (SUBCLASES_5E[personajeInicial?.clase || "Guerrero"]?.[0] ?? "")
+  );
   const [trasfondoTipo, setTrasfondoTipo] = useState(
     personajeInicial?.trasfondoTipo || "Heroe del Pueblo"
   );
   const [trasfondo, setTrasfondo] = useState(personajeInicial?.trasfondo || "");
+  const [personajeHistoria, setPersonajeHistoria] = useState(
+    Boolean(personajeInicial?.personajeHistoria)
+  );
+  const [campaniasDedicadas, setCampaniasDedicadas] = useState(
+    Array.isArray(personajeInicial?.campaniasDedicadas)
+      ? personajeInicial.campaniasDedicadas
+      : []
+  );
+
+  function alternarCampaniaDedicada(nombreCampania) {
+    setCampaniasDedicadas((prev) =>
+      prev.includes(nombreCampania)
+        ? prev.filter((c) => c !== nombreCampania)
+        : [...prev, nombreCampania]
+    );
+  }
 
   const [modoAtributos, setModoAtributos] = useState("manual");
   const [atributosManual, setAtributosManual] = useState({
@@ -88,6 +112,7 @@ export default function ModalCrearPersonaje({
   // Juego de dados (4d6)
   const [tiradas4d6, setTiradas4d6] = useState([]);
   const [asignadosDados, setAsignadosDados] = useState({});
+  const [animacionTirada, setAnimacionTirada] = useState(null);
 
   const infoRaza = RAZAS_5E[raza] || RAZAS_5E.Humano;
   const infoClase = CLASES_5E[clase] || CLASES_5E.Guerrero;
@@ -183,8 +208,11 @@ export default function ModalCrearPersonaje({
       alineamiento,
       raza,
       clase,
+      subclase,
       trasfondoTipo,
       trasfondo: trasfondo.trim(),
+      personajeHistoria,
+      campaniasDedicadas: personajeHistoria ? campaniasDedicadas : [],
       retratoId,
       imagenUrl,
       ...atributosFinales,
@@ -194,7 +222,7 @@ export default function ModalCrearPersonaje({
   const indicesUsadosEstandar = new Set(Object.values(asignadosEstandar));
   const indicesUsadosDados = new Set(Object.values(asignadosDados));
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <article
         className="modal-personaje-dnd"
@@ -246,17 +274,15 @@ export default function ModalCrearPersonaje({
                 </div>
 
                 <p className="dnd-subetiqueta">
-                  O sube una imagen personalizada (JPG, PNG, WEBP · max. 3 MB)
+                  O sube y recorta una imagen personalizada (JPG, PNG, WEBP)
                 </p>
-                <label className="dnd-subir-archivo">
-                  <span>Seleccionar archivo</span>
-                  <small>{nombreArchivo}</small>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={manejarSubidaArchivo}
-                  />
-                </label>
+                <RecortadorRetrato
+                  imagenActual={imagenUrl}
+                  onRecorteListo={(urlRecortada) => {
+                    setRetratoId("personalizado");
+                    setImagenUrl(urlRecortada);
+                  }}
+                />
               </div>
             )}
           </div>
@@ -314,9 +340,30 @@ export default function ModalCrearPersonaje({
 
             <div className="dnd-campo">
               <label htmlFor="pj-clase">Clase</label>
-              <select id="pj-clase" value={clase} onChange={(e) => setClase(e.target.value)}>
+              <select
+                id="pj-clase"
+                value={clase}
+                onChange={(e) => {
+                  const nuevaClase = e.target.value;
+                  setClase(nuevaClase);
+                  setSubclase(SUBCLASES_5E[nuevaClase]?.[0] || "");
+                }}
+              >
                 {Object.keys(CLASES_5E).map((c) => (
                   <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="dnd-campo">
+              <label htmlFor="pj-subclase">Subclase</label>
+              <select
+                id="pj-subclase"
+                value={subclase}
+                onChange={(e) => setSubclase(e.target.value)}
+              >
+                {(SUBCLASES_5E[clase] || ["Sin subclase"]).map((sub) => (
+                  <option key={sub} value={sub}>{sub}</option>
                 ))}
               </select>
             </div>
@@ -343,6 +390,52 @@ export default function ModalCrearPersonaje({
             <p>
               <strong>Reglas de clase:</strong> {infoClase}
             </p>
+          </div>
+
+          {/* Personaje de historia y campanias dedicadas */}
+          <div className={`dnd-bloque-historia ${personajeHistoria ? "activo" : ""}`}>
+            <label className="dnd-check-historia">
+              <input
+                type="checkbox"
+                checked={personajeHistoria}
+                onChange={(e) => setPersonajeHistoria(e.target.checked)}
+              />
+              <span>
+                <strong>Personaje de historia</strong>
+                <small>
+                  Marca este personaje como personaje de historia (se mostrara con marco azul
+                  celeste en la seccion de campanias dedicadas).
+                </small>
+              </span>
+            </label>
+
+            {personajeHistoria && (
+              <div className="dnd-campanias-dedicadas">
+                <span className="dnd-campanias-etiqueta">Campanias dedicadas</span>
+                {campanias.length === 0 ? (
+                  <p className="dnd-campanias-vacio">
+                    No hay campanias creadas todavia. Puedes asignarlas mas adelante editando este
+                    personaje.
+                  </p>
+                ) : (
+                  <div className="dnd-campanias-chips">
+                    {campanias.map((camp) => {
+                      const seleccionada = campaniasDedicadas.includes(camp.nombre);
+                      return (
+                        <button
+                          type="button"
+                          key={camp.id || camp.nombre}
+                          className={`dnd-campania-chip ${seleccionada ? "activa" : ""}`}
+                          onClick={() => alternarCampaniaDedicada(camp.nombre)}
+                        >
+                          {camp.nombre}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Atributos base (3-20) y bonificadores raciales */}
@@ -443,10 +536,13 @@ export default function ModalCrearPersonaje({
                   <button
                     type="button"
                     className="dnd-btn-secundario"
-                    disabled={tiradas4d6.length >= 6}
-                    onClick={() => setTiradas4d6((prev) => [...prev, tirar4d6()])}
+                    disabled={tiradas4d6.length >= 6 || Boolean(animacionTirada)}
+                    onClick={() => {
+                      const tirada = tirar4d6();
+                      setAnimacionTirada(tirada);
+                    }}
                   >
-                    LANZAR 4D6
+                    {animacionTirada ? "LANZANDO..." : "LANZAR 4D6"}
                   </button>
                   <button
                     type="button"
@@ -608,6 +704,19 @@ export default function ModalCrearPersonaje({
           </button>
         </form>
       </article>
-    </div>
+
+      {animacionTirada && (
+        <CapaDados3D
+          tipoDado="D6"
+          resultados={animacionTirada.dados}
+          indiceDescartado={animacionTirada.indiceMenor}
+          onTerminar={() => {
+            setTiradas4d6((prev) => [...prev, animacionTirada]);
+            setAnimacionTirada(null);
+          }}
+        />
+      )}
+    </div>,
+    document.body
   );
 }

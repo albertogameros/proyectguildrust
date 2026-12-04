@@ -1,0 +1,222 @@
+.invitacion-escena {
+  min-height: 100vh;
+  padding: 32px 18px 48px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at top, rgba(78, 52, 28, 0.52) 0%, rgba(22, 16, 11, 0.96) 72%),
+    #1a130d;
+}
+
+.invitacion-pergamino {
+  width: min(820px, 100%);
+  padding: 28px 30px 32px;
+  border: 2px solid #8a6434;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f8efd9 0%, #efdfb8 100%);
+  color: #2b1d10;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.72),
+    inset 0 0 36px rgba(155, 118, 63, 0.22);
+  display: grid;
+  gap: 20px;
+}
+
+.invitacion-vacia {
+  text-align: center;
+  max-width: 560px;
+}
+
+.invitacion-cabecera {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid rgba(122, 88, 43, 0.32);
+}
+
+.invitacion-cabecera-fila {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.invitacion-cabecera-texto {
+  display: grid;
+  gap: 6px;
+}
+
+.invitacion-avatar {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  border-radius: 10px;
+  border: 2px solid #7d5b2d;
+  object-fit: cover;
+  box-shadow: 0 8px 18px rgba(45, 29, 13, 0.28);
+}
+
+.invitacion-etiqueta {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #7a5222;
+  text-transform: uppercase;
+}
+
+.invitacion-titulo {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.15;
+  color: #26160a;
+}
+
+.invitacion-subtitulo {
+  margin: 0;
+  font-size: 13px;
+  color: #5c452b;
+}
+
+.invitacion-bloque {
+  display: grid;
+  gap: 8px;
+}
+
+.invitacion-bloque h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  color: #3a2410;
+}
+
+.invitacion-descripcion,
+.invitacion-texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #2b1d10;
+  white-space: pre-wrap;
+}
+
+.invitacion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.invitacion-dato {
+  padding: 10px 12px;
+  border: 1px solid #c2a77a;
+  border-radius: 8px;
+  background: #faf2df;
+  display: grid;
+  gap: 4px;
+}
+
+.invitacion-dato span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b4c28;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.invitacion-dato strong {
+  font-size: 13px;
+  color: #26160a;
+}
+
+.invitacion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invitacion-chip {
+  padding: 5px 10px;
+  border: 1px solid #9c7a48;
+  border-radius: 999px;
+  background: #fdf8ec;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3a2614;
+}
+
+.invitacion-chip.permitido {
+  border-color: #2c5b3c;
+  background: #2f6643;
+  color: #f6f1e3;
+}
+
+.invitacion-chip.advertencia {
+  border-color: #7d1d1d;
+  background: #a52c24;
+  color: #fff2ef;
+}
+
+.invitacion-acciones {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1.5px solid rgba(122, 88, 43, 0.32);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.invitacion-estado-info {
+  margin: 0;
+  margin-right: auto;
+  font-size: 13px;
+  color: #4a3118;
+}
+
+.invitacion-btn-aceptar {
+  padding: 12px 26px;
+  border: 2px solid #2b1809;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #5d3b1b 0%, #3d240f 100%);
+  color: #f7df9d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(45, 25, 10, 0.35);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.invitacion-btn-aceptar:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.invitacion-btn-secundario {
+  padding: 10px 18px;
+  border: 1px solid #9c7a48;
+  border-radius: 8px;
+  background: #fdf8ec;
+  color: #3a2614;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .invitacion-pergamino {
+    padding: 20px 18px 24px;
+  }
+
+  .invitacion-acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .invitacion-btn-aceptar,
+  .invitacion-btn-secundario {
+    width: 100%;
+    text-align: center;
+  }
+}

@@ -517,3 +517,87 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Bloque de Personaje de historia y Campanias dedicadas */
+.dnd-bloque-historia {
+  padding: 12px 14px;
+  border: 1.5px solid #c2a77a;
+  border-radius: 8px;
+  background: #faf2df;
+  display: grid;
+  gap: 10px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dnd-bloque-historia.activo {
+  border-color: #38bdf8;
+  background: #eaf6fd;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+
+.dnd-check-historia {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #2b1d10;
+}
+
+.dnd-check-historia input {
+  margin-top: 3px;
+  accent-color: #0284c7;
+}
+
+.dnd-check-historia span {
+  display: grid;
+  gap: 2px;
+}
+
+.dnd-check-historia small {
+  font-size: 11px;
+  color: #4a3a28;
+}
+
+.dnd-campanias-dedicadas {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.dnd-campanias-etiqueta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0c4a6e;
+}
+
+.dnd-campanias-vacio {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.dnd-campanias-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dnd-campania-chip {
+  padding: 5px 10px;
+  border: 1px solid #7dd3fc;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0c4a6e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dnd-campania-chip.activa {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #f0f9ff;
+}

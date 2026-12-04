@@ -22,6 +22,10 @@ required-features = ["desktop"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+argon2 = "0.5"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "rustls-tls"] }
+mysql = "25"
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [], optional = true }
+uuid = { version = "1", features = ["v4"] }

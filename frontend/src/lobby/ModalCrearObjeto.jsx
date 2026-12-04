@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import RecortadorRetrato from "../componentes/RecortadorRetrato";
 import "./modalCrearObjeto.scss";
 
@@ -182,7 +183,7 @@ export default function ModalCrearObjeto({
     });
   }
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <article
         className="modal-objeto-panel"
@@ -493,6 +494,7 @@ export default function ModalCrearObjeto({
           </div>
         </form>
       </article>
-    </div>
+    </div>,
+    document.body
   );
 }
