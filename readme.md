@@ -32,7 +32,17 @@ La interfaz usa React y SCSS; el inicio de escritorio y la validacion del perfil
 - Node.js y npm.
 - Dependencias nativas de Tauri 2 para Linux, segun la guia oficial de Tauri.
 
-Instala las dependencias de interfaz con `npm install`. Para desarrollo web en Bazzite, configura `MYSQL_URL` en el entorno y ejecuta `npm run dev`: el comando inicia la API HTTP Rust en `127.0.0.1:1421` y Vite en `127.0.0.1:1420`. Vite reenvia `/api` al servidor Rust; la interfaz usa MySQL mientras la API responde y guarda cambios localmente cuando no puede conectarse. `MYSQL_URL` puede definirse en el entorno antes de iniciar, por ejemplo `export MYSQL_URL='mysql://usuario:clave@127.0.0.1:3306/ProyectoGUILD'`.
+Instala las dependencias de interfaz con `npm install`. Para desarrollo web en Bazzite, abre la consola administrativa de MariaDB/MySQL con `sudo mariadb` y ejecuta una vez:
+
+```sql
+CREATE DATABASE ProyectoGUILD CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'guild_app'@'localhost' IDENTIFIED BY 'elige_una_clave_larga';
+CREATE USER 'guild_app'@'127.0.0.1' IDENTIFIED BY 'elige_una_clave_larga';
+GRANT ALL PRIVILEGES ON ProyectoGUILD.* TO 'guild_app'@'localhost';
+GRANT ALL PRIVILEGES ON ProyectoGUILD.* TO 'guild_app'@'127.0.0.1';
+```
+
+Copia `.env.example` como `.env` y cambia `MYSQL_URL` con el usuario y clave configurados. Usa una clave alfanumerica para evitar tener que codificar caracteres especiales en la URL. `npm run dev` lee `.env`, inicia la API HTTP Rust en `127.0.0.1:1421` y luego Vite en `127.0.0.1:1420`. Vite reenvia `/api` al servidor Rust; la interfaz usa MySQL mientras la API responde y guarda cambios localmente cuando no puede conectarse. La app crea sus tablas dentro de `ProyectoGUILD` al conectarse. No usa la cuenta `root`.
 
 Para escritorio ejecuta `npm run tauri -- dev --features desktop`. Para generar la interfaz ejecuta `npm run build`. El servidor HTTP escucha solo en localhost y sirve el API de desarrollo; aun no esta configurado para acceso LAN ni WAN.
 

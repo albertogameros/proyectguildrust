@@ -1,12 +1,6 @@
 /// Esquema MySQL para la base de datos ProyectoGUILD:
 /// cuentas de usuario, tokens unicos de restablecimiento y entidades del lobby.
 pub const ESQUEMA_AUTENTICACION_MYSQL: &str = r#"
-CREATE DATABASE IF NOT EXISTS ProyectoGUILD
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE ProyectoGUILD;
-
 CREATE TABLE IF NOT EXISTS usuarios (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nombre_usuario VARCHAR(32) NOT NULL UNIQUE,

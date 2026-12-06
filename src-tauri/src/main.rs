@@ -4,8 +4,7 @@ use guild::modulos::autenticacion::{ServicioAutenticacionMysql, SesionAutenticad
 use guild::modulos::perfil::{Perfil, RolPerfil};
 
 fn obtener_servicio_mysql() -> Result<ServicioAutenticacionMysql, String> {
-    let url = env::var("MYSQL_URL")
-        .unwrap_or_else(|_| "mysql://root:@127.0.0.1:3306/ProyectoGUILD".to_string());
+    let url = env::var("MYSQL_URL").map_err(|_| "Falta MYSQL_URL. Configura MYSQL_URL en el entorno.".to_string())?;
     ServicioAutenticacionMysql::conectar(&url)
 }
 

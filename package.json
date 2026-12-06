@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "sh -c 'cargo run --bin guild-api & api_pid=$!; trap \"kill $api_pid 2>/dev/null || true\" EXIT; vite --host 127.0.0.1'",
+    "dev": "node scripts/dev.js",
+    "dev:vite": "vite --host 127.0.0.1",
     "build": "vite build",
     "tauri": "tauri"
   },
