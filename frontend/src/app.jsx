@@ -17,16 +17,16 @@ const CLAVE_SESION_ACTIVA = "guild_sesion_activa_v1";
 
 const roles = [
   {
-    id: "director_juego",
-    titulo: "Director de juego",
-    descripcion: "Prepara la historia y guia la mesa.",
-    iniciales: "DJ",
+    id: "dungeon_master",
+    titulo: "Dungeon Master",
+    descripcion: "Prepara la historia de campañas, crea el mundo y los personajes de la aventura, además y guia la mesa.",
+    iniciales: "DM",
   },
   {
     id: "jugador",
     titulo: "Jugador",
     descripcion: "Entra en la aventura con tu grupo.",
-    iniciales: "JU",
+    iniciales: "J",
   },
 ];
 

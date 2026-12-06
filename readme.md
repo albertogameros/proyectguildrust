@@ -49,3 +49,10 @@ Instala las dependencias de interfaz con `npm install`. Despues ejecuta `npm run
 
 React, Vite, Sass y Tauri se distribuyen bajo licencias MIT o Apache-2.0 en sus componentes principales. El arbol transitivo puede contener licencias adicionales; revisalo antes de distribuir paquetes. Aun no se ha instalado ninguna dependencia.
 
+## Pendientes (Arquitectura de servidor privado del DM)
+
+- [ ] **Servidor HTTP y WebSocket embebido en Rust:** levantar un mini servicio en `0.0.0.0:<puerto>` al iniciar el alojamiento desde la app del DM para servir la interfaz compilada (`dist/`) y los recursos de campana (`assets/`) a navegadores web, junto con un canal WebSocket para sincronizar en tiempo real tiradas de dados, mapas, fichas, dialogos de NPCs y eventos de sesion.
+- [ ] **Persistencia autocontenida en el host (SQLite vs. MySQL):** conectar `BaseDatosHost` (SQLite3 en `src/modulos/base_datos/`) con el flujo principal de la aplicacion para que cada DM aloje sus campanas de forma local sin depender obligatoriamente de un servidor MySQL o SMTP externo (o definir MySQL unicamente como servicio central opcional para cuentas).
+- [ ] **Desacoplar el frontend de `invoke()` y `localStorage`:** reemplazar la persistencia local aislada (`localStorage` / `sessionStorage`) y las llamadas exclusivas de Tauri por peticiones HTTP y WebSocket contra el servidor del DM, de modo que la app de escritorio y los navegadores externos compartan exactamente el mismo estado y los enlaces de invitacion resuelvan la direccion real del anfitrion.
+- [ ] **Conectividad LAN y acceso remoto WAN:** detectar y mostrar la IP local del DM junto con un codigo QR (`qrcode`) para conexiones en red local (LAN), e integrar o documentar la estrategia de acceso remoto (WAN) mediante VPN mesh (Tailscale/ZeroTier), redireccion de puertos (Port Forwarding / DDNS) o tunel inverso / relay.
+

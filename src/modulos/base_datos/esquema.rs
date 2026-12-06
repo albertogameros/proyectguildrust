@@ -5,7 +5,9 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre_usuario TEXT NOT NULL UNIQUE,
-    clave_acceso_local TEXT,
+    email TEXT NOT NULL UNIQUE,
+    contrasena_hash TEXT NOT NULL,
+    rol TEXT NOT NULL CHECK (rol IN ('director_juego', 'jugador')) DEFAULT 'jugador',
     activo INTEGER NOT NULL DEFAULT 1,
     creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );

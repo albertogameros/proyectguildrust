@@ -44,11 +44,14 @@ impl BaseDatosHost {
     pub fn crear_usuario(
         &self,
         nombre_usuario: &str,
-        clave_acceso_local: Option<&str>,
+        email: &str,
+        contrasena_hash: &str,
+        rol: &str,
     ) -> Result<Usuario> {
         self.conexion.execute(
-            "INSERT INTO usuarios (nombre_usuario, clave_acceso_local) VALUES (?1, ?2)",
-            params![nombre_usuario, clave_acceso_local],
+            "INSERT INTO usuarios (nombre_usuario, email, contrasena_hash, rol)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![nombre_usuario, email, contrasena_hash, rol],
         )?;
         let id = self.conexion.last_insert_rowid();
         self.obtener_usuario_por_id(id)
@@ -57,16 +60,18 @@ impl BaseDatosHost {
     /// Obtiene un usuario por su identificador.
     pub fn obtener_usuario_por_id(&self, id: i64) -> Result<Usuario> {
         self.conexion.query_row(
-            "SELECT id, nombre_usuario, clave_acceso_local, activo, creado_en
+            "SELECT id, nombre_usuario, email, contrasena_hash, rol, activo, creado_en
              FROM usuarios WHERE id = ?1",
             params![id],
             |fila| {
                 Ok(Usuario {
                     id: fila.get(0)?,
                     nombre_usuario: fila.get(1)?,
-                    clave_acceso_local: fila.get(2)?,
-                    activo: fila.get::<_, i32>(3)? != 0,
-                    creado_en: fila.get(4)?,
+                    email: fila.get(2)?,
+                    contrasena_hash: fila.get(3)?,
+                    rol: fila.get(4)?,
+                    activo: fila.get::<_, i32>(5)? != 0,
+                    creado_en: fila.get(6)?,
                 })
             },
         )
@@ -145,13 +150,20 @@ mod pruebas {
     fn crea_usuario_y_perfil_local() {
         let bd = BaseDatosHost::en_memoria().expect("Debe crear la base de datos en memoria");
         let usuario = bd
-            .crear_usuario("GrimDarkman", None)
+            .crear_usuario(
+                "GrimDarkman",
+                "grimdarkman@ejemplo.local",
+                "hash_argon2_de_prueba",
+                "director_juego",
+            )
             .expect("Debe crear el usuario");
         let perfil = bd
             .crear_perfil_usuario(usuario.id, "director_juego", "GrimDarkman", "taberna_gremio")
             .expect("Debe crear el perfil de usuario");
 
         assert_eq!(usuario.nombre_usuario, "GrimDarkman");
+        assert_eq!(usuario.email, "grimdarkman@ejemplo.local");
+        assert_eq!(usuario.rol, "director_juego");
         assert!(usuario.activo);
         assert_eq!(perfil.usuario_id, usuario.id);
         assert_eq!(perfil.rol, "director_juego");
