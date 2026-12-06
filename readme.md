@@ -32,7 +32,9 @@ La interfaz usa React y SCSS; el inicio de escritorio y la validacion del perfil
 - Node.js y npm.
 - Dependencias nativas de Tauri 2 para Linux, segun la guia oficial de Tauri.
 
-Instala las dependencias de interfaz con `npm install`. Despues ejecuta `npm run tauri -- dev --features desktop` para abrir la ventana de escritorio. Para generar la interfaz sin abrir el escritorio, ejecuta `npm run build`. Las pruebas Rust se ejecutan con `cargo test`.
+Instala las dependencias de interfaz con `npm install`. Para desarrollo web en Bazzite, configura `MYSQL_URL` en el entorno y ejecuta `npm run dev`: el comando inicia la API HTTP Rust en `127.0.0.1:1421` y Vite en `127.0.0.1:1420`. Vite reenvia `/api` al servidor Rust; la interfaz usa MySQL mientras la API responde y guarda cambios localmente cuando no puede conectarse. `MYSQL_URL` puede definirse en el entorno antes de iniciar, por ejemplo `export MYSQL_URL='mysql://usuario:clave@127.0.0.1:3306/ProyectoGUILD'`.
+
+Para escritorio ejecuta `npm run tauri -- dev --features desktop`. Para generar la interfaz ejecuta `npm run build`. El servidor HTTP escucha solo en localhost y sirve el API de desarrollo; aun no esta configurado para acceso LAN ni WAN.
 
 ### Estructura inicial
 

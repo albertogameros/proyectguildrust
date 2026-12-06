@@ -40,8 +40,9 @@
   cursor: pointer;
 }
 
-.nav-enlace:hover {
-  color: var(--pergamino);
+.nav-enlace:hover,
+.nav-enlace.nav-enlace-activo {
+  color: var(--bronce);
 }
 
 .insignia-rol {

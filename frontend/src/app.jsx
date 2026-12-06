@@ -10,6 +10,7 @@ import {
   limpiarParametroInvitacionDeUrl,
 } from "./lobby/invitacionesCampania";
 import SistemaTransiciones from "./transiciones/SistemaTransiciones";
+import { solicitarApi } from "./api";
 
 const CLAVE_CUENTAS_DEV = "guild_cuentas_mysql_dev_v1";
 const CLAVE_TOKENS_DEV = "guild_tokens_recuperacion_dev_v1";
@@ -26,7 +27,7 @@ const roles = [
     id: "jugador",
     titulo: "Jugador",
     descripcion: "Entra en la aventura con tu grupo.",
-    iniciales: "J",
+    iniciales: "PJ",
   },
 ];
 
@@ -140,6 +141,10 @@ export default function App() {
           contrasena: contrasenaLogin,
         });
       } else if (import.meta.env.DEV) {
+        try {
+          sesion = await solicitarApi("/auth/login", { identificador: identificadorLogin, contrasena: contrasenaLogin });
+        } catch (apiError) {
+          if (!apiError.sinConexionApi) throw apiError;
         const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
         const idBuscado = identificadorLogin.trim().toLowerCase();
         const encontrada = cuentas.find(
@@ -156,6 +161,7 @@ export default function App() {
           email: encontrada.email,
           rol: encontrada.rol,
         };
+        }
       } else {
         throw new Error("Guild debe iniciarse desde la aplicacion de escritorio.");
       }
@@ -199,6 +205,10 @@ export default function App() {
           rol: "jugador",
         });
       } else if (import.meta.env.DEV) {
+        try {
+          sesion = await solicitarApi("/auth/register", { nombreUsuario: usuarioRegistro, email: emailRegistro, contrasena: contrasenaRegistro, rol: "jugador" });
+        } catch (apiError) {
+          if (!apiError.sinConexionApi) throw apiError;
         const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
         const userLimpio = usuarioRegistro.trim();
         const emailLimpio = emailRegistro.trim().toLowerCase();
@@ -224,6 +234,7 @@ export default function App() {
           email: nueva.email,
           rol: nueva.rol,
         };
+        }
       } else {
         throw new Error("Guild debe iniciarse desde la aplicacion de escritorio.");
       }
@@ -252,6 +263,13 @@ export default function App() {
           "Se envio un correo con tu token unico de restablecimiento (valido 30 min)."
         );
       } else if (import.meta.env.DEV) {
+        try {
+          await solicitarApi("/auth/recovery", { email: emailRecuperacion });
+          setMensajeExito("Se genero la recuperacion. Revisa el correo configurado para la cuenta.");
+          setPasoRecuperacion(2);
+          return;
+        } catch (apiError) {
+          if (!apiError.sinConexionApi) throw apiError;
         const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
         const emailLimpio = emailRecuperacion.trim().toLowerCase();
         const cuenta = cuentas.find((c) => c.email.toLowerCase() === emailLimpio);
@@ -273,6 +291,7 @@ export default function App() {
         setMensajeExito(
           `Correo de recuperacion simulado (DEV). Token unico generado: ${tokenUnico}`
         );
+        }
       }
       setPasoRecuperacion(2);
     } catch (err) {
@@ -298,6 +317,10 @@ export default function App() {
           nuevaContrasena,
         });
       } else if (import.meta.env.DEV) {
+        try {
+          await solicitarApi("/auth/reset", { tokenUnico: tokenIngresado, nuevaContrasena });
+        } catch (apiError) {
+          if (!apiError.sinConexionApi) throw apiError;
         const tokens = cargarJson(CLAVE_TOKENS_DEV, []);
         const encontrado = tokens.find(
           (t) => t.token === tokenIngresado.trim() && !t.usado
@@ -320,6 +343,7 @@ export default function App() {
             )
           )
         );
+        }
       }
 
       setMensajeExito("Contrasena restablecida correctamente. Ya puedes iniciar sesion.");
@@ -346,6 +370,16 @@ export default function App() {
       if (isTauri()) {
         await invoke("solicitar_rol_dm", { usuarioId: perfil.id });
       } else if (import.meta.env.DEV) {
+        try {
+          await solicitarApi("/auth/promote", { usuarioId: Number(perfil.id) });
+        } catch (apiError) {
+          if (!apiError.sinConexionApi) throw apiError;
+          const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
+          const actualizadas = cuentas.map((c) =>
+            c.id === perfil.id ? { ...c, rol: "director_juego" } : c
+          );
+          window.localStorage.setItem(CLAVE_CUENTAS_DEV, JSON.stringify(actualizadas));
+        }
         const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
         const actualizadas = cuentas.map((c) =>
           c.id === perfil.id ? { ...c, rol: "director_juego" } : c

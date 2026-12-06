@@ -1,0 +1,201 @@
+.terminologia-panel {
+  gap: 14px;
+}
+
+.terminologia-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.terminologia-encabezado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.terminologia-controles {
+  display: grid;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.terminologia-buscador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terminologia-buscador input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(211, 167, 98, 0.45);
+  border-radius: 6px;
+  background: rgba(20, 14, 9, 0.85);
+  color: var(--pergamino);
+  font-size: 13px;
+}
+
+.terminologia-buscador input::placeholder {
+  color: rgba(226, 207, 174, 0.58);
+}
+
+.terminologia-buscador input:focus {
+  outline: 2px solid rgba(211, 167, 98, 0.6);
+  outline-offset: 1px;
+}
+
+.terminologia-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.terminologia-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(211, 167, 98, 0.38);
+  border-radius: 6px;
+  background: rgba(24, 17, 11, 0.78);
+  color: var(--apagado);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.terminologia-tab:hover {
+  border-color: var(--bronce);
+  color: var(--pergamino);
+}
+
+.terminologia-tab.activo {
+  border-color: var(--bronce);
+  background: rgba(145, 96, 44, 0.48);
+  color: #f9edd5;
+}
+
+.terminologia-tab small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.terminologia-rejilla {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 6px 8px 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  align-content: start;
+  gap: 16px;
+}
+
+.terminologia-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.terminologia-card-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.terminologia-card-cabecera h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.terminologia-siglas {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7b421f;
+}
+
+.terminologia-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.etiqueta-esencial,
+.etiqueta-categoria {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.etiqueta-esencial {
+  background: rgba(146, 38, 30, 0.16);
+  border: 1px solid rgba(146, 38, 30, 0.45);
+  color: #7d1d16;
+}
+
+.etiqueta-categoria {
+  background: rgba(65, 45, 24, 0.12);
+  border: 1px solid rgba(90, 62, 34, 0.32);
+  color: #4f351c;
+}
+
+.terminologia-resumen {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2f2012;
+  line-height: 1.4;
+}
+
+.terminologia-detalle {
+  margin: 0;
+  font-size: 13px;
+  color: #3f2b18;
+  line-height: 1.5;
+}
+
+.terminologia-ejemplo {
+  margin-top: auto;
+  padding: 8px 10px;
+  border-left: 3px solid #8c5a2b;
+  border-radius: 4px;
+  background: rgba(112, 74, 34, 0.1);
+  font-size: 12px;
+  color: #3a2614;
+  line-height: 1.45;
+}
+
+.terminologia-vacio {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

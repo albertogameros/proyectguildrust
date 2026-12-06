@@ -6,7 +6,9 @@ import DioramaTaberna3D, {
   PUNTOS_VISTA_DEFECTO,
 } from "./DioramaTaberna3D";
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
+import { solicitarApi } from "../api";
 import PanelCrudSeccion from "./PanelCrudSeccion";
+import SeccionTerminologia from "./SeccionTerminologia";
 import "./lobby.scss";
 
 const CLAVE_CAMPANIAS = "guild_campanias_locales_v1";
@@ -116,6 +118,7 @@ export default function VistaLobby({
 }) {
   const esDm = perfil.rol === "director_juego";
   const [datos, setDatos] = useState(() => cargarDatosLocales(perfil));
+  const datosPreviosRef = useRef(null);
   const [seccionActiva, setSeccionActiva] = useState("lobby");
   const [seccionVisible, setSeccionVisible] = useState("lobby");
   const [enDesplazamiento3d, setEnDesplazamiento3d] = useState(false);
@@ -152,6 +155,52 @@ export default function VistaLobby({
     };
   }, []);
 
+  // En modo web de desarrollo, sustituye el respaldo local con datos del servidor MySQL.
+  useEffect(() => {
+    if (isTauri() || !import.meta.env.DEV || !enLinea) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const colecciones = ["campanias", "personajes", "mapas", "npcs", "objetos", "efectosSonidos"];
+        const cargadas = await Promise.all(colecciones.map(async (coleccion) => {
+          const query = coleccion === "campanias" ? "" : `?usuarioId=${encodeURIComponent(perfil.id)}`;
+          const filas = await solicitarApi(`/entities/${coleccion}${query}`, undefined, "GET");
+          return [coleccion, filas.map((fila) => JSON.parse(fila))];
+        }));
+        if (!cancelado) {
+          const actuales = Object.fromEntries(cargadas);
+          datosPreviosRef.current = actuales;
+          setDatos(actuales);
+        }
+      } catch (error) {
+        if (!cancelado && !error.sinConexionApi) setAvisoUnion(`Error cargando datos MySQL: ${error.message}`);
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [perfil.id, enLinea]);
+
+  useEffect(() => {
+    if (isTauri() || !import.meta.env.DEV || !enLinea || !datosPreviosRef.current) return;
+    const anteriores = datosPreviosRef.current;
+    datosPreviosRef.current = datos;
+    const colecciones = ["campanias", "personajes", "mapas", "npcs", "objetos", "efectosSonidos"];
+    for (const coleccion of colecciones) {
+      const antes = new Map((anteriores[coleccion] || []).map((item) => [item.id, item]));
+      const ahora = new Map((datos[coleccion] || []).map((item) => [item.id, item]));
+      for (const [id, item] of ahora) {
+        if (JSON.stringify(antes.get(id)) === JSON.stringify(item)) continue;
+        solicitarApi("/entities", {
+          id: String(id), coleccion, usuarioId: coleccion === "campanias" ? 0 : Number(perfil.id) || 0,
+          datosJson: JSON.stringify(item),
+        }).catch((error) => setAvisoUnion(`Error guardando cambios MySQL: ${error.message}`));
+      }
+      for (const id of antes.keys()) {
+        if (!ahora.has(id)) solicitarApi(`/entities/${encodeURIComponent(id)}`, undefined, "DELETE")
+          .catch((error) => setAvisoUnion(`Error eliminando en MySQL: ${error.message}`));
+      }
+    }
+  }, [datos, perfil.id, enLinea]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(claveColaSync(perfil), JSON.stringify(colaPendiente));
@@ -164,7 +213,7 @@ export default function VistaLobby({
 
   useEffect(() => {
     // Si no hay internet, siempre se respalda en localStorage
-    if (enLinea && isTauri()) return;
+    if (enLinea) return;
     try {
       const { campanias, ...propios } = datos;
       window.localStorage.setItem(CLAVE_CAMPANIAS, JSON.stringify(campanias));
@@ -310,14 +359,11 @@ export default function VistaLobby({
     };
 
     // 1. Si hay internet en Tauri, enviar directamente a MySQL (ProyectoGUILD)
-    if (enLinea && isTauri()) {
+    if (enLinea && (isTauri() || import.meta.env.DEV)) {
       try {
-        await invoke("guardar_entidad_mysql", {
-          id: idFinal,
-          coleccion: clave,
-          usuarioId: Number(perfil.id) || 0,
-          datosJson: JSON.stringify(registroFinal),
-        });
+        const args = { id: idFinal, coleccion: clave, usuarioId: Number(perfil.id) || 0, datosJson: JSON.stringify(registroFinal) };
+        if (isTauri()) await invoke("guardar_entidad_mysql", args);
+        else await solicitarApi("/entities", args);
       } catch (err) {
         setAvisoUnion(`Error guardando en MySQL (ProyectoGUILD): ${String(err)}`);
         return;
@@ -356,9 +402,10 @@ export default function VistaLobby({
   }
 
   async function eliminarRegistro(clave, id) {
-    if (enLinea && isTauri()) {
+    if (enLinea && (isTauri() || import.meta.env.DEV)) {
       try {
-        await invoke("eliminar_entidad_mysql", { id });
+        if (isTauri()) await invoke("eliminar_entidad_mysql", { id });
+        else await solicitarApi(`/entities/${encodeURIComponent(id)}`, undefined, "DELETE");
       } catch (err) {
         setAvisoUnion(`Error eliminando en MySQL (ProyectoGUILD): ${String(err)}`);
         return;
@@ -379,17 +426,20 @@ export default function VistaLobby({
     if (!enLinea || colaPendiente.length === 0) return;
     setSincronizando(true);
     try {
-      if (isTauri()) {
+      if (isTauri() || import.meta.env.DEV) {
         for (const item of colaPendiente) {
           if (item.tipo === "eliminar") {
-            await invoke("eliminar_entidad_mysql", { id: item.id });
+            if (isTauri()) await invoke("eliminar_entidad_mysql", { id: item.id });
+            else await solicitarApi(`/entities/${encodeURIComponent(item.id)}`, undefined, "DELETE");
           } else {
-            await invoke("guardar_entidad_mysql", {
+            const args = {
               id: item.id,
               coleccion: item.coleccion,
               usuarioId: Number(perfil.id) || 0,
               datosJson: JSON.stringify(item.registro),
-            });
+            };
+            if (isTauri()) await invoke("guardar_entidad_mysql", args);
+            else await solicitarApi("/entities", args);
           }
         }
       }
@@ -403,7 +453,7 @@ export default function VistaLobby({
   }
 
   function obtenerZona(idSeccion) {
-    if (idSeccion === "lobby") return "pared-tablon";
+    if (idSeccion === "lobby" || idSeccion === "terminologia") return "pared-tablon";
     if (idSeccion === "personajes") return "rincon-personajes";
     return "mesa-central";
   }
@@ -432,7 +482,7 @@ export default function VistaLobby({
 
   const seccionesMesaCentral = ["campanias", "mapas", "npcs", "objetos", "efectosSonidos"];
   const zonaHabitacion =
-    seccionActiva === "lobby"
+    seccionActiva === "lobby" || seccionActiva === "terminologia"
       ? "pared-tablon"
       : seccionActiva === "personajes"
         ? "rincon-personajes"
@@ -789,6 +839,13 @@ export default function VistaLobby({
           >
             Entrada
           </button>
+          <button
+            type="button"
+            className={`nav-enlace ${seccionActiva === "terminologia" ? "nav-enlace-activo" : ""}`}
+            onClick={() => seleccionarSeccion("terminologia")}
+          >
+            Terminologia
+          </button>
           <span className={`insignia-rol ${esDm ? "rol-dm" : "rol-jugador"}`}>
             {esDm ? "DM / JUGADOR" : "JUGADOR"}
           </span>
@@ -882,6 +939,13 @@ export default function VistaLobby({
                   onClick={() => seleccionarSeccion("personajes")}
                 >
                   + Nuevo personaje
+                </button>
+                <button
+                  type="button"
+                  className="boton-dorado"
+                  onClick={() => seleccionarSeccion("terminologia")}
+                >
+                  Terminologia
                 </button>
                 {esDm && (
                   <button
@@ -1038,6 +1102,8 @@ export default function VistaLobby({
               </div>
             </section>
           </>
+        ) : seccionVisible === "terminologia" ? (
+          <SeccionTerminologia onVolverLobby={() => seleccionarSeccion("lobby")} />
         ) : (
           configActual && (
             <PanelCrudSeccion
@@ -1136,6 +1202,16 @@ export default function VistaLobby({
               onClick={() => seleccionarSeccion("personajes")}
             >
               <span>Personajes</span>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`menu-lateral-item ${seccionActiva === "terminologia" ? "activo" : ""}`}
+              onClick={() => seleccionarSeccion("terminologia")}
+            >
+              <span>Terminologia</span>
+              <small>Glosario</small>
             </button>
           </li>
 
