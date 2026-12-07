@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import ImagenProyecto, { guardarImagenProyecto } from "./ImagenProyecto";
 
 const TAMANO_VISOR = 200;
 const TAMANO_SALIDA = 256;
@@ -11,7 +12,7 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
   const [imagenCruda, setImagenCruda] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [desplazamiento, setDesplazamiento] = useState({ x: 0, y: 0 });
-  const [arrastrando, setArrastrando] = useState(false);
+  const [tamanoImagen, setTamanoImagen] = useState(null);
 
   const imgRef = useRef(null);
   const inicioArrastreRef = useRef(null);
@@ -25,13 +26,14 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
         setImagenCruda(lector.result);
         setZoom(1);
         setDesplazamiento({ x: 0, y: 0 });
+        setTamanoImagen(null);
       }
     };
     lector.readAsDataURL(archivo);
   }
 
   function iniciarArrastre(evento) {
-    setArrastrando(true);
+    evento.currentTarget.setPointerCapture(evento.pointerId);
     inicioArrastreRef.current = {
       mouseX: evento.clientX,
       mouseY: evento.clientY,
@@ -41,7 +43,7 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
   }
 
   function moverArrastre(evento) {
-    if (!arrastrando || !inicioArrastreRef.current) return;
+    if (!inicioArrastreRef.current) return;
     const dx = evento.clientX - inicioArrastreRef.current.mouseX;
     const dy = evento.clientY - inicioArrastreRef.current.mouseY;
     setDesplazamiento({
@@ -52,20 +54,18 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
 
   function aplicarRecorte() {
     const img = imgRef.current;
-    if (!img || !img.naturalWidth) return;
+    if (!img || !img.naturalWidth || !tamanoImagen) return;
 
     const canvas = document.createElement("canvas");
     canvas.width = TAMANO_SALIDA;
     canvas.height = TAMANO_SALIDA;
     const ctx = canvas.getContext("2d");
 
-    const escalaBase = Math.max(
-      TAMANO_VISOR / img.naturalWidth,
-      TAMANO_VISOR / img.naturalHeight
-    );
+    // La salida usa las mismas dimensiones base y transformaciones de la vista previa.
+    const escalaBase = tamanoImagen.ancho / img.naturalWidth;
     const escalaTotal = escalaBase * zoom;
-    const anchoDibujo = img.naturalWidth * escalaTotal;
-    const altoDibujo = img.naturalHeight * escalaTotal;
+    const anchoDibujo = tamanoImagen.ancho * zoom;
+    const altoDibujo = tamanoImagen.alto * zoom;
     const factorSalida = TAMANO_SALIDA / TAMANO_VISOR;
 
     const dx = (TAMANO_VISOR - anchoDibujo) / 2 + desplazamiento.x;
@@ -82,8 +82,10 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
 
     // PNG preserva el canal alfa (transparencias) en retratos, NPCs y objetos
     const dataUrl = canvas.toDataURL("image/png");
-    onRecorteListo(dataUrl);
-    setImagenCruda(null);
+    guardarImagenProyecto(dataUrl)
+      .then((ruta) => onRecorteListo(ruta))
+      .then(() => setImagenCruda(null))
+      .catch((error) => window.alert(`No se pudo guardar la imagen: ${error.message}`));
   }
 
   return (
@@ -91,7 +93,7 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
       <div className="recortador-fila">
         <div className="recortador-preview-final">
           {imagenActual ? (
-            <img src={imagenActual} alt="Retrato del NPC" />
+            <ImagenProyecto src={imagenActual} alt="Retrato del NPC" />
           ) : (
             <span>Sin retrato</span>
           )}
@@ -114,16 +116,35 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
             style={{ width: `${TAMANO_VISOR}px`, height: `${TAMANO_VISOR}px` }}
             onPointerDown={iniciarArrastre}
             onPointerMove={moverArrastre}
-            onPointerUp={() => setArrastrando(false)}
-            onPointerLeave={() => setArrastrando(false)}
+            onPointerUp={() => { inicioArrastreRef.current = null; }}
+            onPointerCancel={() => { inicioArrastreRef.current = null; }}
           >
             <img
               ref={imgRef}
               src={imagenCruda}
               alt="Vista previa para recortar"
               draggable={false}
+              onLoad={(evento) => {
+                const { naturalWidth, naturalHeight } = evento.currentTarget;
+                const escalaBase = Math.max(
+                  TAMANO_VISOR / naturalWidth,
+                  TAMANO_VISOR / naturalHeight
+                );
+                setTamanoImagen({
+                  ancho: naturalWidth * escalaBase,
+                  alto: naturalHeight * escalaBase,
+                });
+              }}
               style={{
-                transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})`,
+                position: "absolute",
+                width: tamanoImagen ? `${tamanoImagen.ancho}px` : "auto",
+                height: tamanoImagen ? `${tamanoImagen.alto}px` : "auto",
+                maxWidth: "none",
+                maxHeight: "none",
+                left: "50%",
+                top: "50%",
+                transform: `translate(calc(-50% + ${desplazamiento.x}px), calc(-50% + ${desplazamiento.y}px)) scale(${zoom})`,
+                transformOrigin: "center",
               }}
             />
           </div>

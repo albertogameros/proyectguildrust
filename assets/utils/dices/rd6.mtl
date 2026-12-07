@@ -1,0 +1,12 @@
+# Blender 5.3.0 MTL File: 'dice6.blend'
+# www.blender.org
+
+newmtl Material.001
+Ns 466.840424
+Ka 0.359753 0.359753 0.359753
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 3
+map_Kd /run/media/GrimDarkman/ADATA HV320/proyectos/proyectguildrust/assets/img/ui/plywood_raw_s42.png

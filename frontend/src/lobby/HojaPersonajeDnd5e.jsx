@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ImagenProyecto from "../componentes/ImagenProyecto";
 import { createPortal } from "react-dom";
 import CapaDados3D from "../componentes/CapaDados3D";
 import iconoFuerza from "../../../assets/img/Icons/attributes/strength.svg";
@@ -1262,7 +1263,7 @@ export default function HojaPersonajeDnd5e({
           </button>
           <div className="hoja5e-retrato">
             {personaje.imagenUrl ? (
-              <img src={personaje.imagenUrl} alt={personaje.nombre} />
+              <ImagenProyecto src={personaje.imagenUrl} alt={personaje.nombre} />
             ) : (
               <span>{(personaje.nombre || "PJ").slice(0, 2).toUpperCase()}</span>
             )}

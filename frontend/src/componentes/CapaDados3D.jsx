@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import d4Obj from "../../../assets/utils/dices/D4.obj?raw";
-import d6Obj from "../../../assets/utils/dices/D6.obj?raw";
-import d8Obj from "../../../assets/utils/dices/D8.obj?raw";
-import d10Obj from "../../../assets/utils/dices/D10.obj?raw";
-import d12Obj from "../../../assets/utils/dices/D12.obj?raw";
-import d20Obj from "../../../assets/utils/dices/D20.obj?raw";
+import d4Obj from "../../../assets/utils/dices/rd4.obj?raw";
+import d6Obj from "../../../assets/utils/dices/rd6.obj?raw";
+import d8Obj from "../../../assets/utils/dices/rd8.obj?raw";
+import d10Obj from "../../../assets/utils/dices/rd10.obj?raw";
+import d12Obj from "../../../assets/utils/dices/rd12.obj?raw";
+import d20Obj from "../../../assets/utils/dices/rd20.obj?raw";
 import "./capaDados3D.scss";
 
 const MODELOS_OBJ = {

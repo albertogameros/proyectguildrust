@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import HojaPersonajeDnd5e from "../lobby/HojaPersonajeDnd5e";
+import ImagenProyecto, { guardarImagenProyecto, useSrcImagenProyecto } from "../componentes/ImagenProyecto";
 import VentanaFlotanteMovible from "./VentanaFlotanteMovible";
 import "./ingame.scss";
 
@@ -77,6 +78,9 @@ export default function SesionInGame({
   const [bucleVideo, setBucleVideo] = useState(true);
   const [volumenVideo, setVolumenVideo] = useState(0.7);
   const [muteadoVideo, setMuteadoVideo] = useState(false);
+  const escenografiaImagenSrc = useSrcImagenProyecto(
+    escenografiaTipo === "imagen" ? escenografiaUrl : ""
+  );
   const videoEscenaRef = useRef(null);
   const iframeYoutubeRef = useRef(null);
   const inputDialogoRef = useRef(null);
@@ -251,16 +255,20 @@ export default function SesionInGame({
     if (!archivo) return;
     const esVideo = archivo.type.startsWith("video/");
     const lector = new FileReader();
-    lector.onload = () => {
+    lector.onload = async () => {
       if (typeof lector.result === "string") {
-        const nueva = {
-          id: `diapo-${Date.now()}`,
-          titulo: archivo.name,
-          url: lector.result,
-          tipo: esVideo ? "video" : "imagen",
-        };
-        setDiapositivas((prev) => [...prev, nueva]);
-        setDiapositivaActivaId(nueva.id);
+        try {
+          const nueva = {
+            id: `diapo-${Date.now()}`,
+            titulo: archivo.name,
+            url: esVideo ? lector.result : await guardarImagenProyecto(lector.result),
+            tipo: esVideo ? "video" : "imagen",
+          };
+          setDiapositivas((prev) => [...prev, nueva]);
+          setDiapositivaActivaId(nueva.id);
+        } catch (error) {
+          window.alert(`No se pudo guardar la imagen: ${error.message}`);
+        }
       }
     };
     lector.readAsDataURL(archivo);
@@ -283,9 +291,14 @@ export default function SesionInGame({
     if (!archivo) return;
     const esVideo = archivo.type.startsWith("video/");
     const lector = new FileReader();
-    lector.onload = () => {
+    lector.onload = async () => {
       if (typeof lector.result === "string") {
-        setEscenografiaUrl(lector.result);
+        try {
+          setEscenografiaUrl(esVideo ? lector.result : await guardarImagenProyecto(lector.result));
+        } catch (error) {
+          window.alert(`No se pudo guardar la imagen: ${error.message}`);
+          return;
+        }
         setEscenografiaTipo(esVideo ? "video" : "imagen");
       }
     };
@@ -539,7 +552,7 @@ export default function SesionInGame({
                 ) : diapositivaActiva.tipo === "video" ? (
                   <video src={diapositivaActiva.url} controls autoPlay loop />
                 ) : (
-                  <img src={diapositivaActiva.url} alt={diapositivaActiva.titulo} />
+                  <ImagenProyecto src={diapositivaActiva.url} alt={diapositivaActiva.titulo} />
                 )}
                 <p className="prologo-pie-diapo">{diapositivaActiva.titulo}</p>
               </div>
@@ -631,7 +644,7 @@ export default function SesionInGame({
             style={
               escenografiaUrl && escenografiaTipo === "imagen"
                 ? {
-                    backgroundImage: `linear-gradient(180deg, rgba(14,10,7,0.28) 0%, rgba(14,10,7,0.72) 100%), url("${escenografiaUrl}")`,
+                    backgroundImage: `linear-gradient(180deg, rgba(14,10,7,0.28) 0%, rgba(14,10,7,0.72) 100%), url("${escenografiaImagenSrc}")`,
                     backgroundSize: "100% 100%",
                     backgroundPosition: "center",
                     backgroundRepeat: "no-repeat",
@@ -683,7 +696,7 @@ export default function SesionInGame({
                       )}
                       <div className="narrador-npc-retrato">
                         {npc.imagenUrl ? (
-                          <img src={npc.imagenUrl} alt={npc.nombre} draggable={false} />
+                          <ImagenProyecto src={npc.imagenUrl} alt={npc.nombre} draggable={false} />
                         ) : (
                           <span>{npc.nombre.slice(0, 2).toUpperCase()}</span>
                         )}
@@ -1041,7 +1054,7 @@ export default function SesionInGame({
               >
                 <div className="mapa-capa-imagen" style={{ transform: `rotate(${rotacion}deg)` }}>
                   {mapaActual?.imagenUrl ? (
-                    <img src={mapaActual.imagenUrl} alt={mapaActual.nombre} className="mapa-lienzo-img" />
+                    <ImagenProyecto src={mapaActual.imagenUrl} alt={mapaActual.nombre} className="mapa-lienzo-img" />
                   ) : (
                     <div className="mapa-lienzo-vacio">
                       {mapaActual ? mapaActual.nombre : "Sin mapa cargado en la campania"}
@@ -1081,7 +1094,7 @@ export default function SesionInGame({
                           <span className="ficha-npc-nombre">{ficha.nombre}</span>
                           <div className="ficha-npc-circulo">
                             {ficha.imagenUrl ? (
-                              <img src={ficha.imagenUrl} alt={ficha.nombre} draggable={false} />
+                              <ImagenProyecto src={ficha.imagenUrl} alt={ficha.nombre} draggable={false} />
                             ) : (
                               <span>{ficha.nombre.slice(0, 2).toUpperCase()}</span>
                             )}

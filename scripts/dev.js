@@ -13,6 +13,10 @@ try {
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
+if (!entorno.MYSQL_URL) {
+  console.error("Falta MYSQL_URL. Copia .env.example a .env y configura la conexion MySQL antes de iniciar.");
+  process.exit(1);
+}
 
 // Espera a que Rust termine su compilacion inicial y acepte conexiones antes de arrancar Vite.
 const api = spawn("cargo", ["run", "--bin", "guild-api"], { stdio: "inherit", env: entorno });

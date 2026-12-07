@@ -42,9 +42,21 @@ GRANT ALL PRIVILEGES ON ProyectoGUILD.* TO 'guild_app'@'localhost';
 GRANT ALL PRIVILEGES ON ProyectoGUILD.* TO 'guild_app'@'127.0.0.1';
 ```
 
-Copia `.env.example` como `.env` y cambia `MYSQL_URL` con el usuario y clave configurados. Usa una clave alfanumerica para evitar tener que codificar caracteres especiales en la URL. `npm run dev` lee `.env`, inicia la API HTTP Rust en `127.0.0.1:1421` y luego Vite en `127.0.0.1:1420`. Vite reenvia `/api` al servidor Rust; la interfaz usa MySQL mientras la API responde y guarda cambios localmente cuando no puede conectarse. La app crea sus tablas dentro de `ProyectoGUILD` al conectarse. No usa la cuenta `root`.
+Despues copia la plantilla y configura en `.env` el usuario y clave que acabas de crear:
+
+```sh
+cp .env.example .env
+```
+
+Usa una clave alfanumerica para evitar tener que codificar caracteres especiales en la URL. `npm run dev` lee `.env`, inicia la API HTTP Rust en `127.0.0.1:1421` y luego Vite en `127.0.0.1:1420`. Vite reenvia `/api` al servidor Rust; la interfaz usa MySQL mientras la API responde y guarda cambios localmente cuando no puede conectarse. La app crea sus tablas dentro de `ProyectoGUILD` al conectarse. Personajes, campanias, mapas, NPCs, objetos y efectos de sonido tienen tablas separadas: cada campo raiz se guarda en su propia columna escalar y los arreglos u objetos anidados se guardan compactos en columnas JSON. Las columnas de cada modelo se crean al guardar sus campos. Los registros anteriores de `datos_json` y `entidades_guild` se migran a las columnas antes de retirar el JSON monolitico de las tablas dedicadas. No usa la cuenta `root`.
 
 Para escritorio ejecuta `npm run tauri -- dev --features desktop`. Para generar la interfaz ejecuta `npm run build`. El servidor HTTP escucha solo en localhost y sirve el API de desarrollo; aun no esta configurado para acceso LAN ni WAN.
+
+### Archivos de imagen
+
+Las imagenes se guardan en `assets/imagenes/` dentro del proyecto. MariaDB/MySQL conserva solo rutas relativas, por ejemplo `assets/imagenes/<nombre>.<extension>`. Antes de guardar cualquier modelo, Rust extrae del JSON las imagenes incrustadas y las escribe como archivos; tambien migra Base64 de registros antiguos al iniciar la primera conexion y al consultar registros. La base de datos no debe guardar archivos de imagen en Base64.
+
+La aplicacion no respalda ni sincroniza `assets/imagenes/`. Cada usuario es responsable de conservar esa carpeta junto con sus respaldos de la base de datos. Si un archivo se pierde, el registro mantiene la ruta, pero la imagen no podra mostrarse.
 
 ### Estructura inicial
 
@@ -67,4 +79,3 @@ React, Vite, Sass y Tauri se distribuyen bajo licencias MIT o Apache-2.0 en sus 
 - [ ] **Persistencia autocontenida en el host (SQLite vs. MySQL):** conectar `BaseDatosHost` (SQLite3 en `src/modulos/base_datos/`) con el flujo principal de la aplicacion para que cada DM aloje sus campanas de forma local sin depender obligatoriamente de un servidor MySQL o SMTP externo (o definir MySQL unicamente como servicio central opcional para cuentas).
 - [ ] **Desacoplar el frontend de `invoke()` y `localStorage`:** reemplazar la persistencia local aislada (`localStorage` / `sessionStorage`) y las llamadas exclusivas de Tauri por peticiones HTTP y WebSocket contra el servidor del DM, de modo que la app de escritorio y los navegadores externos compartan exactamente el mismo estado y los enlaces de invitacion resuelvan la direccion real del anfitrion.
 - [ ] **Conectividad LAN y acceso remoto WAN:** detectar y mostrar la IP local del DM junto con un codigo QR (`qrcode`) para conexiones en red local (LAN), e integrar o documentar la estrategia de acceso remoto (WAN) mediante VPN mesh (Tailscale/ZeroTier), redireccion de puertos (Port Forwarding / DDNS) o tunel inverso / relay.
-

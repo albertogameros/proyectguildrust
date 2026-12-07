@@ -1,4 +1,5 @@
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
+import ImagenProyecto from "../componentes/ImagenProyecto";
 import "./vistaInvitacionCampania.scss";
 
 const ETIQUETAS_MATERIAL = {
@@ -65,7 +66,7 @@ export default function VistaInvitacionCampania({
         <header className="invitacion-cabecera">
           <div className="invitacion-cabecera-fila">
             {campania.imagen && (
-              <img
+              <ImagenProyecto
                 className="invitacion-avatar"
                 src={campania.imagen}
                 alt={`Imagen de ${campania.nombre}`}

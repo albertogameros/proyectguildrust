@@ -31,4 +31,56 @@ CREATE TABLE IF NOT EXISTS entidades_guild (
     actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_coleccion_usuario (coleccion, usuario_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS campos_entidad_guild (
+    coleccion VARCHAR(32) NOT NULL,
+    clave_json VARCHAR(128) NOT NULL,
+    columna_sql VARCHAR(64) NOT NULL,
+    tipo_dato VARCHAR(16) NOT NULL,
+    PRIMARY KEY (coleccion, clave_json),
+    UNIQUE KEY uq_campos_entidad_columna (coleccion, columna_sql)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS campanias (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_campanias_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS personajes (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_personajes_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS mapas (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_mapas_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS npcs (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_npcs_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS objetos (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_objetos_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS efectos_sonidos (
+    id VARCHAR(64) PRIMARY KEY,
+    usuario_id BIGINT NOT NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_efectos_sonidos_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 "#;

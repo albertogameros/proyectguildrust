@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
+import ImagenProyecto from "../componentes/ImagenProyecto";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
 import ModalCrearCampania from "./ModalCrearCampania";
 import ModalCrearMapa from "./ModalCrearMapa";
@@ -261,7 +262,7 @@ export default function PanelCrudSeccion({
               >
                 <div className="ficha-imagen-marco">
                   {registro.imagenUrl ? (
-                    <img src={registro.imagenUrl} alt={registro.nombre} />
+                    <ImagenProyecto src={registro.imagenUrl} alt={registro.nombre} />
                   ) : (
                     <span className="ficha-iniciales" aria-hidden="true">
                       {obtenerIniciales(registro.nombre)}
@@ -317,7 +318,7 @@ export default function PanelCrudSeccion({
               <article className="papiro-mapa-card" key={mapa.id}>
                 <div className="papiro-miniatura">
                   {mapa.imagenUrl ? (
-                    <img src={mapa.imagenUrl} alt={mapa.nombre} />
+                    <ImagenProyecto src={mapa.imagenUrl} alt={mapa.nombre} />
                   ) : (
                     <span>Sin imagen</span>
                   )}
@@ -377,7 +378,7 @@ export default function PanelCrudSeccion({
                 </span>
                 <div className="afiche-retrato">
                   {npc.imagenUrl ? (
-                    <img src={npc.imagenUrl} alt={npc.nombre} />
+                    <ImagenProyecto src={npc.imagenUrl} alt={npc.nombre} />
                   ) : (
                     <span>{obtenerIniciales(npc.nombre)}</span>
                   )}
@@ -427,7 +428,7 @@ export default function PanelCrudSeccion({
                     title={`${obj.nombre} — Clic: ver detalles | Clic derecho: opciones`}
                   >
                     {obj.imagenUrl ? (
-                      <img src={obj.imagenUrl} alt={obj.nombre} className="casilla-imagen" />
+                      <ImagenProyecto src={obj.imagenUrl} alt={obj.nombre} className="casilla-imagen" />
                     ) : (
                       <span className="casilla-tipo">
                         {(obj.tipoObjeto || "OBJ").slice(0, 3).toUpperCase()}
@@ -469,7 +470,7 @@ export default function PanelCrudSeccion({
                 >
                   <div className="campania-ticket-imagen">
                     {registro.imagen ? (
-                      <img src={registro.imagen} alt={`Imagen de ${registro.nombre}`} />
+                      <ImagenProyecto src={registro.imagen} alt={`Imagen de ${registro.nombre}`} />
                     ) : (
                       <span>{iniciales || "CP"}</span>
                     )}
@@ -601,7 +602,7 @@ export default function PanelCrudSeccion({
 
               <div className="se-busca-retrato">
                 {popover.registro.imagenUrl ? (
-                  <img
+                  <ImagenProyecto
                     src={popover.registro.imagenUrl}
                     alt={`Retrato de ${popover.registro.nombre}`}
                   />
@@ -924,7 +925,7 @@ export default function PanelCrudSeccion({
           >
             <div className="obj-basico-cab">
               {objetoDetalle.imagenUrl && (
-                <img src={objetoDetalle.imagenUrl} alt={objetoDetalle.nombre} />
+                <ImagenProyecto src={objetoDetalle.imagenUrl} alt={objetoDetalle.nombre} />
               )}
               <div>
                 <h3>{objetoDetalle.nombre}</h3>

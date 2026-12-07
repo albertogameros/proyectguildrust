@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ImagenProyecto, { guardarImagenProyecto } from "../componentes/ImagenProyecto";
 import "./modalCrearMapa.scss";
 
 const TIPOS_MAPA = ["Escenografia", "Combate", "Otros"];
@@ -119,9 +120,13 @@ export default function ModalCrearMapa({
     if (!archivo) return;
     setNombreArchivo(archivo.name);
     const lector = new FileReader();
-    lector.onload = () => {
+    lector.onload = async () => {
       if (typeof lector.result === "string") {
-        setImagenUrl(lector.result);
+        try {
+          setImagenUrl(await guardarImagenProyecto(lector.result));
+        } catch (error) {
+          window.alert(`No se pudo guardar la imagen: ${error.message}`);
+        }
       }
     };
     lector.readAsDataURL(archivo);
@@ -318,7 +323,7 @@ export default function ModalCrearMapa({
       efectosAmbientales,
       habilitarPanelSonido,
       sonidosAmbientales: habilitarPanelSonido ? sonidosAmbientales : [],
-      npcsEnMapa,
+      npcsEnMapa: tipoMapa === "Combate" ? npcsEnMapa : [],
       objetosEnMapa,
       rotacion,
     });
@@ -462,7 +467,8 @@ export default function ModalCrearMapa({
             )}
           </div>
 
-          {/* NPCs precargados y acomodo grafico */}
+          {tipoMapa === "Combate" ? (
+          /* NPCs precargados y acomodo grafico */
           <div className="camp-bloque-checks">
             <strong>NPCs precargados y acomodo en el mapa</strong>
             <div className="mapa-npcs-selector">
@@ -543,7 +549,7 @@ export default function ModalCrearMapa({
                     style={{ transform: `rotate(${rotacion}deg)` }}
                   >
                     {imagenUrl ? (
-                      <img src={imagenUrl} alt="Vista previa del mapa" className="mapa-lienzo-img" />
+                      <ImagenProyecto src={imagenUrl} alt="Vista previa del mapa" className="mapa-lienzo-img" />
                     ) : (
                       <div className="mapa-lienzo-vacio">
                         Sube una imagen del mapa o haz clic derecho en el lienzo para invocar NPCs u objetos
@@ -571,7 +577,7 @@ export default function ModalCrearMapa({
                         <span className="ficha-npc-nombre">{npc.nombre}</span>
                         <div className="ficha-npc-circulo">
                           {npc.imagenUrl ? (
-                            <img src={npc.imagenUrl} alt={npc.nombre} draggable={false} />
+                            <ImagenProyecto src={npc.imagenUrl} alt={npc.nombre} draggable={false} />
                           ) : (
                             renderizarPlaceholderTipoNpc(npc.tipoCriatura, npc.categoriaNpc)
                           )}
@@ -752,6 +758,18 @@ export default function ModalCrearMapa({
               </ul>
             )}
           </div>
+          ) : (
+            <div className="camp-bloque-checks">
+              <strong>Vista previa del mapa</strong>
+              <div className="mapa-lienzo-interactivo mapa-vista-previa-estatica">
+                {imagenUrl ? (
+                  <ImagenProyecto src={imagenUrl} alt={`Vista previa de ${nombre || "mapa"}`} className="mapa-lienzo-img" />
+                ) : (
+                  <div className="mapa-lienzo-vacio">Sube una imagen para ver la vista previa del mapa.</div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="camp-pie">
             <button type="button" className="boton-secundario" onClick={onCerrar}>

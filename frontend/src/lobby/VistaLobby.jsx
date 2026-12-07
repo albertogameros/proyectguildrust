@@ -7,6 +7,7 @@ import DioramaTaberna3D, {
 } from "./DioramaTaberna3D";
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
 import { solicitarApi } from "../api";
+import ImagenProyecto from "../componentes/ImagenProyecto";
 import PanelCrudSeccion from "./PanelCrudSeccion";
 import SeccionTerminologia from "./SeccionTerminologia";
 import "./lobby.scss";
@@ -63,6 +64,19 @@ function claveDatosPerfil(perfil) {
 function claveColaSync(perfil) {
   const id = perfil?.id || `${perfil?.rol || "jugador"}:${(perfil?.nombre_usuario || "anon").toLowerCase()}`;
   return `guild_cola_sync_${id}`;
+}
+
+function obtenerIdUsuarioNumerico(perfil) {
+  const id = Number(perfil?.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function perteneceAlUsuario(registro, perfil, campoId, campoNombre) {
+  const usuarioId = obtenerIdUsuarioNumerico(perfil);
+  if (registro?.[campoId] != null && usuarioId != null) {
+    return String(registro[campoId]) === String(usuarioId);
+  }
+  return registro?.[campoNombre] === perfil?.nombre_usuario;
 }
 
 function cargarColaSync(perfil) {
@@ -155,16 +169,27 @@ export default function VistaLobby({
     };
   }, []);
 
-  // En modo web de desarrollo, sustituye el respaldo local con datos del servidor MySQL.
+  // Carga desde MySQL en escritorio y en modo web de desarrollo.
   useEffect(() => {
-    if (isTauri() || !import.meta.env.DEV || !enLinea) return;
+    const escritorio = isTauri();
+    if ((!escritorio && !import.meta.env.DEV) || !enLinea) return;
     let cancelado = false;
     (async () => {
       try {
         const colecciones = ["campanias", "personajes", "mapas", "npcs", "objetos", "efectosSonidos"];
+        const usuarioId = obtenerIdUsuarioNumerico(perfil);
         const cargadas = await Promise.all(colecciones.map(async (coleccion) => {
-          const query = coleccion === "campanias" ? "" : `?usuarioId=${encodeURIComponent(perfil.id)}`;
-          const filas = await solicitarApi(`/entities/${coleccion}${query}`, undefined, "GET");
+          const filas = escritorio
+            ? await invoke("listar_entidades_mysql", {
+                coleccion,
+                usuarioId: coleccion === "campanias" ? null : usuarioId,
+                nombreUsuario: coleccion === "campanias" ? null : perfil.nombre_usuario,
+              })
+            : await solicitarApi(
+                `/entities/${coleccion}${coleccion === "campanias" ? "" : `?${usuarioId != null ? `usuarioId=${usuarioId}&` : ""}nombreUsuario=${encodeURIComponent(perfil.nombre_usuario)}`}`,
+                undefined,
+                "GET",
+              );
           return [coleccion, filas.map((fila) => JSON.parse(fila))];
         }));
         if (!cancelado) {
@@ -173,7 +198,9 @@ export default function VistaLobby({
           setDatos(actuales);
         }
       } catch (error) {
-        if (!cancelado && !error.sinConexionApi) setAvisoUnion(`Error cargando datos MySQL: ${error.message}`);
+        if (!cancelado && !error.sinConexionApi) {
+          setAvisoUnion(`Error cargando datos MySQL: ${String(error)}`);
+        }
       }
     })();
     return () => { cancelado = true; };
@@ -190,7 +217,7 @@ export default function VistaLobby({
       for (const [id, item] of ahora) {
         if (JSON.stringify(antes.get(id)) === JSON.stringify(item)) continue;
         solicitarApi("/entities", {
-          id: String(id), coleccion, usuarioId: coleccion === "campanias" ? 0 : Number(perfil.id) || 0,
+          id: String(id), coleccion, usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
           datosJson: JSON.stringify(item),
         }).catch((error) => setAvisoUnion(`Error guardando cambios MySQL: ${error.message}`));
       }
@@ -352,7 +379,9 @@ export default function VistaLobby({
     const registroFinal = {
       ...formulario,
       id: idFinal,
-      ...(clave === "campanias" ? { dm: perfil.nombre_usuario } : {}),
+      ...(clave === "campanias"
+        ? { dm: perfil.nombre_usuario, dmId: perfil.id }
+        : {}),
       ...(clave === "personajes"
         ? { propietario: perfil.nombre_usuario, propietarioId: perfil.id }
         : {}),
@@ -361,7 +390,12 @@ export default function VistaLobby({
     // 1. Si hay internet en Tauri, enviar directamente a MySQL (ProyectoGUILD)
     if (enLinea && (isTauri() || import.meta.env.DEV)) {
       try {
-        const args = { id: idFinal, coleccion: clave, usuarioId: Number(perfil.id) || 0, datosJson: JSON.stringify(registroFinal) };
+        const args = {
+          id: idFinal,
+          coleccion: clave,
+          usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
+          datosJson: JSON.stringify(registroFinal),
+        };
         if (isTauri()) await invoke("guardar_entidad_mysql", args);
         else await solicitarApi("/entities", args);
       } catch (err) {
@@ -402,9 +436,15 @@ export default function VistaLobby({
   }
 
   async function eliminarRegistro(clave, id) {
+    const campania = clave === "campanias"
+      ? datos.campanias.find((item) => item.id === id)
+      : null;
     if (enLinea && (isTauri() || import.meta.env.DEV)) {
       try {
-        if (isTauri()) await invoke("eliminar_entidad_mysql", { id });
+        if (campania) {
+          if (isTauri()) await invoke("eliminar_campania_mysql", { id: String(id) });
+          else await solicitarApi(`/campaigns/${encodeURIComponent(id)}`, undefined, "DELETE");
+        } else if (isTauri()) await invoke("eliminar_entidad_mysql", { id });
         else await solicitarApi(`/entities/${encodeURIComponent(id)}`, undefined, "DELETE");
       } catch (err) {
         setAvisoUnion(`Error eliminando en MySQL (ProyectoGUILD): ${String(err)}`);
@@ -413,13 +453,38 @@ export default function VistaLobby({
     } else if (!enLinea) {
       setColaPendiente((prev) => [
         ...prev.filter((item) => item.id !== id),
-        { tipo: "eliminar", id, coleccion: clave, fecha: new Date().toLocaleTimeString() },
+        {
+          tipo: campania ? "eliminar_campania" : "eliminar",
+          id,
+          coleccion: clave,
+          nombreCampania: campania?.nombre,
+          fecha: new Date().toLocaleTimeString(),
+        },
       ]);
     }
-    setDatos((anterior) => ({
-      ...anterior,
-      [clave]: (anterior[clave] || []).filter((item) => item.id !== id),
-    }));
+    if (campania) {
+      const esDependiente = (item) => {
+        const referencia = item.campania;
+        const nombreReferencia = typeof referencia === "string" ? referencia : referencia?.nombre;
+        return nombreReferencia === campania.nombre ||
+          String(item.campaniaId ?? "") === String(campania.id);
+      };
+      setDatos((anterior) => ({
+        ...anterior,
+        campanias: anterior.campanias.filter((item) => item.id !== id),
+        mapas: anterior.mapas.filter((item) => !esDependiente(item)),
+        npcs: anterior.npcs.filter((item) => !esDependiente(item)),
+        objetos: anterior.objetos.filter((item) => !esDependiente(item)),
+        efectosSonidos: anterior.efectosSonidos.filter((item) => !esDependiente(item)),
+        personajes: anterior.personajes.filter((item) => !esDependiente(item)),
+      }));
+      setSesionActivaCampania((actual) => actual?.id === id ? null : actual);
+    } else {
+      setDatos((anterior) => ({
+        ...anterior,
+        [clave]: (anterior[clave] || []).filter((item) => item.id !== id),
+      }));
+    }
   }
 
   async function sincronizarPendientesConMysql() {
@@ -428,14 +493,17 @@ export default function VistaLobby({
     try {
       if (isTauri() || import.meta.env.DEV) {
         for (const item of colaPendiente) {
-          if (item.tipo === "eliminar") {
+          if (item.tipo === "eliminar_campania") {
+            if (isTauri()) await invoke("eliminar_campania_mysql", { id: String(item.id) });
+            else await solicitarApi(`/campaigns/${encodeURIComponent(item.id)}`, undefined, "DELETE");
+          } else if (item.tipo === "eliminar") {
             if (isTauri()) await invoke("eliminar_entidad_mysql", { id: item.id });
             else await solicitarApi(`/entities/${encodeURIComponent(item.id)}`, undefined, "DELETE");
           } else {
             const args = {
               id: item.id,
               coleccion: item.coleccion,
-              usuarioId: Number(perfil.id) || 0,
+              usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
               datosJson: JSON.stringify(item.registro),
             };
             if (isTauri()) await invoke("guardar_entidad_mysql", args);
@@ -496,7 +564,7 @@ export default function VistaLobby({
   ];
 
   function iniciarPartidaCampania(campania) {
-    if (!esDm || campania.dm !== perfil.nombre_usuario) return;
+    if (!esDm || !perteneceAlUsuario(campania, perfil, "dmId", "dm")) return;
     const actualizada = { ...campania, estado: "INICIADA" };
     setDatos((anterior) => ({
       ...anterior,
@@ -563,7 +631,7 @@ export default function VistaLobby({
 
   const campaniasVisibles = datos.campanias.filter((campania) => {
     if (campania.privacidad !== "privada") return true;
-    if (campania.dm === perfil.nombre_usuario) return true;
+    if (perteneceAlUsuario(campania, perfil, "dmId", "dm")) return true;
     const invitados = (campania.usuariosInvitados || []).map((u) => u.toLowerCase());
     return invitados.includes(perfil.nombre_usuario.toLowerCase());
   });
@@ -989,7 +1057,7 @@ export default function VistaLobby({
                     <div className="pergamino-cabecera-media">
                       <div className="pergamino-imagen-marco">
                         {campania.imagen ? (
-                          <img src={campania.imagen} alt={`Imagen de ${campania.nombre}`} />
+                          <ImagenProyecto src={campania.imagen} alt={`Imagen de ${campania.nombre}`} />
                         ) : (
                           <span>
                             {(campania.nombre || "CP")
@@ -1054,7 +1122,7 @@ export default function VistaLobby({
                     </div>
 
                     <div className="pergamino-acciones-camp">
-                      {esDm && campania.dm === perfil.nombre_usuario ? (
+                      {esDm && perteneceAlUsuario(campania, perfil, "dmId", "dm") ? (
                         <button
                           type="button"
                           className="boton-unirse-pergamino"
@@ -1113,11 +1181,14 @@ export default function VistaLobby({
               campos={configActual.campos}
               registros={
                 seccionActiva === "personajes"
-                  ? (datos.personajes || []).filter(
-                      (p) => !p.propietario || p.propietario === perfil.nombre_usuario
+                  ? (datos.personajes || []).filter((p) =>
+                      (!p.propietarioId && !p.propietario) ||
+                      perteneceAlUsuario(p, perfil, "propietarioId", "propietario")
                     )
                   : seccionActiva === "campanias"
-                    ? (datos.campanias || []).filter((c) => c.dm === perfil.nombre_usuario)
+                    ? (datos.campanias || []).filter((c) =>
+                        perteneceAlUsuario(c, perfil, "dmId", "dm")
+                      )
                     : datos[seccionActiva] || []
               }
               modoVista={

@@ -1,15 +1,17 @@
 use axum::{
-    extract::{Path, Query},
-    http::StatusCode,
+    extract::{DefaultBodyLimit, Path, Query},
+    http::{header, StatusCode},
+    response::IntoResponse,
     routing::{get, post},
     Json, Router,
 };
 use guild::modulos::autenticacion::ServicioAutenticacionMysql;
+use guild::modulos::imagenes::{guardar_imagen_data_uri, leer_imagen_proyecto};
 use serde::Deserialize;
 use std::{env, net::SocketAddr};
 
 fn servicio() -> Result<ServicioAutenticacionMysql, String> {
-    let url = env::var("MYSQL_URL").map_err(|_| "Falta MYSQL_URL. Configura MYSQL_URL en el entorno.".to_string())?;
+    let url = env::var("MYSQL_URL").map_err(|_| "Falta MYSQL_URL. En desarrollo, copia .env.example a .env y configura la conexion MySQL.".to_string())?;
     ServicioAutenticacionMysql::conectar(&url)
 }
 
@@ -47,9 +49,17 @@ async fn restablecer(Json(input): Json<Restablecer>) -> Result<StatusCode, (Stat
 #[derive(Deserialize)]
 struct DatosEntidad { id: String, coleccion: String, #[serde(rename="usuarioId")] usuario_id: i64, #[serde(rename="datosJson")] datos_json: String }
 #[derive(Deserialize)]
-struct Filtro { #[serde(rename="usuarioId")] usuario_id: Option<i64> }
+struct Filtro {
+    #[serde(rename="usuarioId")]
+    usuario_id: Option<i64>,
+    #[serde(rename="nombreUsuario")]
+    nombre_usuario: Option<String>,
+}
 async fn listar(Path(coleccion): Path<String>, Query(filtro): Query<Filtro>) -> Result<Json<Vec<String>>, (StatusCode, Json<serde_json::Value>)> {
-    servicio().and_then(|s| s.listar_entidades(&coleccion, filtro.usuario_id)).map(Json).map_err(error)
+    servicio()
+        .and_then(|s| s.listar_entidades(&coleccion, filtro.usuario_id, filtro.nombre_usuario.as_deref()))
+        .map(Json)
+        .map_err(error)
 }
 async fn guardar(Json(input): Json<DatosEntidad>) -> Result<StatusCode, (StatusCode, Json<serde_json::Value>)> {
     servicio().and_then(|s| s.guardar_entidad(&input.id, &input.coleccion, input.usuario_id, &input.datos_json))
@@ -57,6 +67,22 @@ async fn guardar(Json(input): Json<DatosEntidad>) -> Result<StatusCode, (StatusC
 }
 async fn eliminar(Path(id): Path<String>) -> Result<StatusCode, (StatusCode, Json<serde_json::Value>)> {
     servicio().and_then(|s| s.eliminar_entidad(&id)).map(|_| StatusCode::NO_CONTENT).map_err(error)
+}
+async fn eliminar_campania(Path(id): Path<String>) -> Result<StatusCode, (StatusCode, Json<serde_json::Value>)> {
+    servicio().and_then(|s| s.eliminar_campania_y_dependencias(&id)).map(|_| StatusCode::NO_CONTENT).map_err(error)
+}
+async fn imagen(Path(nombre): Path<String>) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let ruta = format!("assets/imagenes/{nombre}");
+    let (mime, bytes) = leer_imagen_proyecto(&ruta).map_err(error)?;
+    Ok(([(header::CONTENT_TYPE, mime)], bytes))
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SubirImagen { data_uri: String }
+async fn subir_imagen(Json(input): Json<SubirImagen>) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    guardar_imagen_data_uri(&input.data_uri)
+        .map(|ruta| Json(serde_json::json!({ "ruta": ruta })))
+        .map_err(error)
 }
 #[derive(Deserialize)]
 struct UsuarioId { #[serde(rename="usuarioId")] usuario_id: i64 }
@@ -74,7 +100,11 @@ async fn main() {
         .route("/api/auth/reset", post(restablecer))
         .route("/api/auth/promote", post(promover))
         .route("/api/entities", post(guardar))
-        .route("/api/entities/:coleccion", get(listar).delete(eliminar));
+        .route("/api/entities/:coleccion", get(listar).delete(eliminar))
+        .route("/api/imagenes", post(subir_imagen))
+        .route("/api/imagenes/:nombre", get(imagen))
+        .route("/api/campaigns/:id", axum::routing::delete(eliminar_campania))
+        .layer(DefaultBodyLimit::max(50 * 1024 * 1024));
     let addr: SocketAddr = "127.0.0.1:1421".parse().unwrap();
     let listener = tokio::net::TcpListener::bind(addr).await.expect("No se pudo iniciar API HTTP");
     println!("API Guild disponible en http://{addr}");

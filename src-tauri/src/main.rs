@@ -1,10 +1,11 @@
 use std::env;
 
 use guild::modulos::autenticacion::{ServicioAutenticacionMysql, SesionAutenticada};
+use guild::modulos::imagenes::{guardar_imagen_data_uri, imagen_proyecto_data_uri};
 use guild::modulos::perfil::{Perfil, RolPerfil};
 
 fn obtener_servicio_mysql() -> Result<ServicioAutenticacionMysql, String> {
-    let url = env::var("MYSQL_URL").map_err(|_| "Falta MYSQL_URL. Configura MYSQL_URL en el entorno.".to_string())?;
+    let url = env::var("MYSQL_URL").map_err(|_| "Falta MYSQL_URL. Configura MYSQL_URL en el entorno antes de iniciar Guild.".to_string())?;
     ServicioAutenticacionMysql::conectar(&url)
 }
 
@@ -72,15 +73,32 @@ fn guardar_entidad_mysql(
 fn listar_entidades_mysql(
     coleccion: String,
     usuario_id: Option<i64>,
+    nombre_usuario: Option<String>,
 ) -> Result<Vec<String>, String> {
     let servicio = obtener_servicio_mysql()?;
-    servicio.listar_entidades(&coleccion, usuario_id)
+    servicio.listar_entidades(&coleccion, usuario_id, nombre_usuario.as_deref())
 }
 
 #[tauri::command]
 fn eliminar_entidad_mysql(id: String) -> Result<(), String> {
     let servicio = obtener_servicio_mysql()?;
     servicio.eliminar_entidad(&id)
+}
+
+#[tauri::command]
+fn eliminar_campania_mysql(id: String) -> Result<(), String> {
+    let servicio = obtener_servicio_mysql()?;
+    servicio.eliminar_campania_y_dependencias(&id)
+}
+
+#[tauri::command]
+fn leer_imagen_mysql(ruta: String) -> Result<String, String> {
+    imagen_proyecto_data_uri(&ruta)
+}
+
+#[tauri::command]
+fn guardar_imagen_mysql(data_uri: String) -> Result<String, String> {
+    guardar_imagen_data_uri(&data_uri)
 }
 
 fn main() {
@@ -94,7 +112,10 @@ fn main() {
             solicitar_rol_dm,
             guardar_entidad_mysql,
             listar_entidades_mysql,
-            eliminar_entidad_mysql
+            eliminar_entidad_mysql,
+            eliminar_campania_mysql,
+            leer_imagen_mysql,
+            guardar_imagen_mysql
         ])
         .run(tauri::generate_context!())
         .expect("No se pudo iniciar Guild");

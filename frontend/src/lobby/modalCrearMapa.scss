@@ -45,6 +45,11 @@
   display: block;
 }
 
+.mapa-vista-previa-estatica {
+  cursor: default;
+  touch-action: auto;
+}
+
 .mapa-lienzo-vacio {
   width: 100%;
   height: 100%;

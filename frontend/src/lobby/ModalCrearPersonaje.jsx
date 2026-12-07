@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import CapaDados3D from "../componentes/CapaDados3D";
+import ImagenProyecto, { guardarImagenProyecto } from "../componentes/ImagenProyecto";
 import RecortadorRetrato from "../componentes/RecortadorRetrato";
 import {
   ALINEAMIENTOS,
@@ -143,9 +144,13 @@ export default function ModalCrearPersonaje({
     setNombreArchivo(archivo.name);
     setRetratoId("personalizado");
     const lector = new FileReader();
-    lector.onload = () => {
+    lector.onload = async () => {
       if (typeof lector.result === "string") {
-        setImagenUrl(lector.result);
+        try {
+          setImagenUrl(await guardarImagenProyecto(lector.result));
+        } catch (error) {
+          window.alert(`No se pudo guardar la imagen: ${error.message}`);
+        }
       }
     };
     lector.readAsDataURL(archivo);
@@ -246,7 +251,7 @@ export default function ModalCrearPersonaje({
               className="dnd-retrato-actual"
               onClick={() => setMostrarRetratos((v) => !v)}
             >
-              <img src={imagenUrl} alt="Retrato seleccionado" />
+              <ImagenProyecto src={imagenUrl} alt="Retrato seleccionado" />
               <span>Elegir retrato {mostrarRetratos ? "▴" : "▾"}</span>
             </button>
 
