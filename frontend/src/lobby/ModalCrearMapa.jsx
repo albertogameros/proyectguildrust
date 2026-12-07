@@ -329,16 +329,14 @@ export default function ModalCrearMapa({
     });
   }
 
-  const listaNpcsParaElegir =
-    npcsDisponibles.length > 0
-      ? npcsDisponibles
-      : [
-          { id: "npc-demo-1", nombre: "Guardia de la Cripta" },
-          { id: "npc-demo-2", nombre: "Emboscador Goblin" },
-        ];
+  const listaNpcsParaElegir = npcsDisponibles.filter((npc) => {
+    const campaniaNpc =
+      typeof npc.campania === "string" ? npc.campania : npc.campania?.nombre || "";
+    return campaniaNpc === campania;
+  });
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <article
         className="modal-mapa-panel"
         onClick={(e) => e.stopPropagation()}
@@ -472,22 +470,28 @@ export default function ModalCrearMapa({
           <div className="camp-bloque-checks">
             <strong>NPCs precargados y acomodo en el mapa</strong>
             <div className="mapa-npcs-selector">
-              {listaNpcsParaElegir.map((npc) => {
-                const yaAgregado = npcsEnMapa.some((n) => n.npcId === npc.id);
-                return (
-                  <button
-                    type="button"
-                    key={npc.id}
-                    className={`camp-chip ${yaAgregado ? "activo" : ""}`}
-                    onClick={() =>
-                      yaAgregado ? quitarNpcDelMapa(npc.id) : agregarNpcAlMapa(npc)
-                    }
-                  >
-                    {yaAgregado ? "✓ " : "+ "}
-                    {npc.nombre}
-                  </button>
-                );
-              })}
+              {listaNpcsParaElegir.length === 0 ? (
+                <p className="crud-vacio">
+                  No hay NPCs registrados en la campania &quot;{campania}&quot;.
+                </p>
+              ) : (
+                listaNpcsParaElegir.map((npc) => {
+                  const yaAgregado = npcsEnMapa.some((n) => n.npcId === npc.id);
+                  return (
+                    <button
+                      type="button"
+                      key={npc.id}
+                      className={`camp-chip ${yaAgregado ? "activo" : ""}`}
+                      onClick={() =>
+                        yaAgregado ? quitarNpcDelMapa(npc.id) : agregarNpcAlMapa(npc)
+                      }
+                    >
+                      {yaAgregado ? "✓ " : "+ "}
+                      {npc.nombre}
+                    </button>
+                  );
+                })
+              )}
             </div>
 
             <div className={pantallaCompleta ? "mapa-pantalla-completa-wrap" : ""}>

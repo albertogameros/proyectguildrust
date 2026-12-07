@@ -8,14 +8,16 @@ const TAMANO_SALIDA = 256;
  * Recortador cuadrado de imagen de perfil sin dependencias externas.
  * Permite arrastrar y hacer zoom antes de generar la imagen recortada en canvas.
  */
-export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
+export default function RecortadorRetrato({ imagenActual, onRecorteListo, iniciarCerrado = false }) {
   const [imagenCruda, setImagenCruda] = useState(null);
+  const [selectorAbierto, setSelectorAbierto] = useState(!iniciarCerrado);
   const [zoom, setZoom] = useState(1);
   const [desplazamiento, setDesplazamiento] = useState({ x: 0, y: 0 });
   const [tamanoImagen, setTamanoImagen] = useState(null);
 
   const imgRef = useRef(null);
   const inicioArrastreRef = useRef(null);
+  const TagPreview = iniciarCerrado ? "button" : "div";
 
   function cargarArchivo(evento) {
     const archivo = evento.target.files?.[0];
@@ -89,24 +91,39 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo }) {
   }
 
   return (
-    <div className="recortador-bloque">
-      <div className="recortador-fila">
-        <div className="recortador-preview-final">
+    <div className={`recortador-bloque ${iniciarCerrado ? "recortador-bloque-compacto" : ""}`}>
+      <div className={`recortador-fila ${iniciarCerrado ? "recortador-fila-compacta" : ""}`}>
+        <TagPreview
+          {...(iniciarCerrado ? {
+            type: "button",
+            onClick: () => setSelectorAbierto((abierto) => !abierto),
+            "aria-label": "Mostrar u ocultar la opcion para subir retrato",
+            "aria-expanded": selectorAbierto,
+          } : {})}
+          className={`recortador-preview-final ${iniciarCerrado ? "seleccionable" : ""}`}
+        >
           {imagenActual ? (
             <ImagenProyecto src={imagenActual} alt="Retrato del NPC" />
           ) : (
-            <span>Sin retrato</span>
+            !iniciarCerrado && <span>Sin retrato</span>
           )}
-        </div>
+          {iniciarCerrado && (
+            <span className="recortador-retrato-instruccion">
+              Elegir retrato {selectorAbierto ? "▴" : "▾"}
+            </span>
+          )}
+        </TagPreview>
 
-        <div className="recortador-controles-archivo">
-          <strong>Retrato del NPC (recorte cuadrado 1:1)</strong>
-          <label className="dnd-subir-archivo">
-            <span>Elegir imagen</span>
-            <small>JPG, PNG o WEBP — se recorta antes de guardar</small>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={cargarArchivo} />
-          </label>
-        </div>
+        {selectorAbierto && (
+          <div className="recortador-controles-archivo">
+            <strong>Retrato del NPC (recorte cuadrado 1:1)</strong>
+            <label className="dnd-subir-archivo">
+              <span>Elegir imagen</span>
+              <small>JPG, PNG o WEBP — se recorta antes de guardar</small>
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={cargarArchivo} />
+            </label>
+          </div>
+        )}
       </div>
 
       {imagenCruda && (

@@ -53,7 +53,7 @@ export default function ModalCrearPersonaje({
 }) {
   const retratoDefecto = generarSvgRetrato(RETRATOS_SISTEMA[0]);
 
-  const [mostrarRetratos, setMostrarRetratos] = useState(true);
+  const [mostrarRetratos, setMostrarRetratos] = useState(false);
   const [retratoId, setRetratoId] = useState(personajeInicial?.retratoId || "aventurero");
   const [imagenUrl, setImagenUrl] = useState(personajeInicial?.imagenUrl || retratoDefecto);
   const [nombreArchivo, setNombreArchivo] = useState("Ningun archivo seleccionado");
@@ -228,7 +228,7 @@ export default function ModalCrearPersonaje({
   const indicesUsadosDados = new Set(Object.values(asignadosDados));
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <article
         className="modal-personaje-dnd"
         onClick={(evento) => evento.stopPropagation()}

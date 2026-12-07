@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import RecortadorRetrato from "../componentes/RecortadorRetrato";
+import EditorTextoEnriquecido, { sanitizarHtmlSoloTexto } from "./EditorTextoEnriquecido";
 import {
   construirEnlaceInvitacion,
   generarTokenInvitacion,
@@ -163,7 +164,7 @@ export default function ModalCrearCampania({
       estado: campaniaInicial?.estado || "EN ESPERA",
       dificultad: String(dificultad),
       personajesHistoria,
-      reglamento: reglamento.trim(),
+      reglamento: sanitizarHtmlSoloTexto(reglamento),
       edicion,
       monedaElectro,
       monedaPlatino,
@@ -182,12 +183,12 @@ export default function ModalCrearCampania({
       nivelMinimo,
       sistemaSubidaNivel,
       materialPermitido,
-      reglasMuerteDescanso: reglasMuerteDescanso.trim(),
+      reglasMuerteDescanso: sanitizarHtmlSoloTexto(reglasMuerteDescanso),
     });
   }
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <article
         className="modal-campania-panel"
         onClick={(e) => e.stopPropagation()}
@@ -521,24 +522,23 @@ export default function ModalCrearCampania({
             <h4 className="camp-seccion-titulo">Reglamento y normas de mesa</h4>
 
             <div className="camp-grid-2">
-              <label className="camp-campo">
-                Reglamento de la partida
-                <textarea
-                  rows={3}
+              <div className="camp-campo">
+                <EditorTextoEnriquecido
+                  etiqueta="Reglamento de la partida"
+                  valor={reglamento}
                   placeholder="Reglas de convivencia, puntualidad o normas caseras del DM..."
-                  value={reglamento}
-                  onChange={(e) => setReglamento(e.target.value)}
+                  onChange={setReglamento}
                 />
-              </label>
+              </div>
 
-              <label className="camp-campo">
-                Reglas de muerte y descanso
-                <textarea
-                  rows={3}
-                  value={reglasMuerteDescanso}
-                  onChange={(e) => setReglasMuerteDescanso(e.target.value)}
+              <div className="camp-campo">
+                <EditorTextoEnriquecido
+                  etiqueta="Reglas de muerte y descanso"
+                  valor={reglasMuerteDescanso}
+                  placeholder="Salvaciones de muerte, descanso corto y descanso largo..."
+                  onChange={setReglasMuerteDescanso}
                 />
-              </label>
+              </div>
             </div>
           </section>
 

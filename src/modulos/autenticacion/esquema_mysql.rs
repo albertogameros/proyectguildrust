@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS tokens_restablecimiento (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     usuario_id BIGINT NOT NULL,
     token_unico VARCHAR(64) NOT NULL UNIQUE,
-    expira_en TIMESTAMP NOT NULL,
+    expira_en DATETIME NOT NULL,
     usado TINYINT(1) NOT NULL DEFAULT 0,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_token_usuario

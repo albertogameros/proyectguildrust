@@ -783,7 +783,7 @@ export default function HojaPersonajeDnd5e({
   }
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <div className="libro-modal-envoltorio" onClick={(e) => e.stopPropagation()}>
         {/* Flecha izquierda fuera del modal */}
         <button
@@ -1599,7 +1599,7 @@ export default function HojaPersonajeDnd5e({
 
         {/* Submodal Helper: paso a paso visual con iconos y circulos discontinuos */}
         {helperActivo && guiasCalculo[helperActivo] && (
-          <div className="modal-fondo" onClick={() => setHelperActivo(null)}>
+          <div className="modal-fondo">
             <div className="hoja5e-submodal hoja5e-submodal-ancho" onClick={(e) => e.stopPropagation()}>
               <header className="hoja5e-submodal-cab">
                 <h3>{guiasCalculo[helperActivo].titulo}</h3>
@@ -1667,7 +1667,7 @@ export default function HojaPersonajeDnd5e({
 
         {/* Submodal Bolsa de monedas */}
         {modalBolsa && (
-          <div className="modal-fondo" onClick={() => setModalBolsa(false)}>
+          <div className="modal-fondo">
             <div className="hoja5e-submodal" onClick={(e) => e.stopPropagation()}>
               <header className="hoja5e-submodal-cab">
                 <h3>BOLSA DE MONEDAS</h3>
@@ -1728,7 +1728,7 @@ export default function HojaPersonajeDnd5e({
 
         {/* Submodal Inventario + Segundo modal pequeno independiente para Equipo Sugerido */}
         {modalInventario && (
-          <div className="modal-fondo" onClick={() => setModalInventario(false)}>
+          <div className="modal-fondo">
             <div className="modales-dobles-wrap" onClick={(e) => e.stopPropagation()}>
               <div className="hoja5e-submodal hoja5e-submodal-ancho">
                 <header className="hoja5e-submodal-cab">

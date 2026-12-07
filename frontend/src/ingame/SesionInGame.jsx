@@ -1372,7 +1372,7 @@ export default function SesionInGame({
 
       {/* Modal de revision de cambios de hoja para el DM (Verde = nuevo, Rojo = reemplazado) */}
       {revisandoSolicitud && (
-        <div className="modal-fondo" onClick={() => setRevisandoSolicitud(null)}>
+        <div className="modal-fondo">
           <article
             className="modal-diff-hoja"
             onClick={(e) => e.stopPropagation()}

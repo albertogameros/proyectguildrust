@@ -80,13 +80,25 @@
   gap: 12px;
 }
 
+.recortador-bloque-compacto {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .recortador-fila {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
+.recortador-fila-compacta {
+  flex-direction: column;
+  justify-content: center;
+}
+
 .recortador-preview-final {
+  padding: 0;
   flex: 0 0 74px;
   width: 74px;
   height: 74px;
@@ -100,10 +112,37 @@
   overflow: hidden;
 }
 
+.recortador-preview-final.seleccionable {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex-basis: 112px;
+  border: 3px solid #7d5b2d;
+  border-radius: 12px;
+  box-shadow: 0 10px 22px rgba(45, 29, 13, 0.35);
+  cursor: pointer;
+}
+
+.recortador-preview-final.seleccionable:hover,
+.recortador-preview-final.seleccionable:focus-visible {
+  outline: 2px solid #b7833f;
+  outline-offset: 2px;
+}
+
 .recortador-preview-final img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.recortador-retrato-instruccion {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px 6px;
+  background: rgba(20, 12, 6, 0.82);
+  color: #f6ebd4;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .recortador-controles-archivo {

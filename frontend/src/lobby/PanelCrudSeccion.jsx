@@ -8,6 +8,12 @@ import ModalCrearMapa from "./ModalCrearMapa";
 import ModalCrearNpc from "./ModalCrearNpc";
 import ModalCrearObjeto from "./ModalCrearObjeto";
 import ModalCrearPersonaje from "./ModalCrearPersonaje";
+import ModalCrearEfectoSonido, {
+  MiniaturaPrimerFrame,
+  ModalVistaPreviaEfecto,
+  OverlayPreviaEfecto,
+} from "./ModalCrearEfectoSonido";
+import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
 import {
   construirEnlaceInvitacion,
   generarTokenInvitacion,
@@ -47,36 +53,49 @@ export default function PanelCrudSeccion({
   const [hojaPersonaje, setHojaPersonaje] = useState(null);
   const [npcDetalle, setNpcDetalle] = useState(null);
   const [objetoDetalle, setObjetoDetalle] = useState(null);
+  const [efectoDetalle, setEfectoDetalle] = useState(null);
+  const [efectoPreviaRapida, setEfectoPreviaRapida] = useState(null);
   const [menuObjeto, setMenuObjeto] = useState(null);
+  const [menuNpc, setMenuNpc] = useState(null);
   const [menuCampania, setMenuCampania] = useState(null);
   const [menuPersonaje, setMenuPersonaje] = useState(null);
+  const [menuMapa, setMenuMapa] = useState(null);
+  const [menuEfecto, setMenuEfecto] = useState(null);
+  const [menuGenerico, setMenuGenerico] = useState(null);
   const [campaniaQr, setCampaniaQr] = useState(null);
   const [qrCampaniaDataUrl, setQrCampaniaDataUrl] = useState("");
   const [enlaceQrCopiado, setEnlaceQrCopiado] = useState(false);
 
   useEffect(() => {
+    function cerrarMenusGlobales() {
+      setMenuObjeto(null);
+      setMenuNpc(null);
+      setMenuCampania(null);
+      setMenuPersonaje(null);
+      setMenuMapa(null);
+      setMenuEfecto(null);
+      setMenuGenerico(null);
+    }
     function cerrarConEscape(evento) {
       if (evento.key === "Escape") {
         setPopover(null);
         setHojaPersonaje(null);
         setNpcDetalle(null);
         setObjetoDetalle(null);
-        setMenuObjeto(null);
-        setMenuCampania(null);
-        setMenuPersonaje(null);
+        setEfectoDetalle(null);
+        setEfectoPreviaRapida(null);
+        cerrarMenusGlobales();
         setCampaniaQr(null);
         setModalAbierto(false);
       }
     }
-    function cerrarMenusGlobales() {
-      setMenuCampania(null);
-      setMenuPersonaje(null);
-    }
     window.addEventListener("keydown", cerrarConEscape);
     window.addEventListener("click", cerrarMenusGlobales);
+    window.addEventListener("guild:cerrar-menus", cerrarMenusGlobales);
     return () => {
       window.removeEventListener("keydown", cerrarConEscape);
       window.removeEventListener("click", cerrarMenusGlobales);
+      window.removeEventListener("guild:cerrar-menus", cerrarMenusGlobales);
     };
   }, []);
 
@@ -177,6 +196,7 @@ export default function PanelCrudSeccion({
       onClick={() => {
         setPopover(null);
         setMenuObjeto(null);
+        setMenuNpc(null);
       }}
     >
       <header className="crud-encabezado">
@@ -250,13 +270,12 @@ export default function PanelCrudSeccion({
                 onContextMenu={(evento) => {
                   evento.preventDefault();
                   evento.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
                   setPopover(null);
-                  const x = Math.min(evento.clientX, window.innerWidth - 230);
-                  const y = Math.min(evento.clientY, window.innerHeight - 190);
+                  const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 240, 210);
                   setMenuPersonaje({
                     personaje: registro,
-                    x: Math.max(8, x),
-                    y: Math.max(8, y),
+                    ...pos,
                   });
                 }}
               >
@@ -315,7 +334,17 @@ export default function PanelCrudSeccion({
         ) : modoVista === "mapas" ? (
           <div className="papiros-mapas-rejilla">
             {registros.map((mapa) => (
-              <article className="papiro-mapa-card" key={mapa.id}>
+              <article
+                className="papiro-mapa-card"
+                key={mapa.id}
+                onContextMenu={(evento) => {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                  const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 210, 165);
+                  setMenuMapa({ mapa, ...pos });
+                }}
+              >
                 <div className="papiro-miniatura">
                   {mapa.imagenUrl ? (
                     <ImagenProyecto src={mapa.imagenUrl} alt={mapa.nombre} />
@@ -371,6 +400,19 @@ export default function PanelCrudSeccion({
                   setNpcDetalle(null);
                   abrirModalEdicion(npc);
                 }}
+                onContextMenu={(evento) => {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                  setPopover(null);
+                  setNpcDetalle(null);
+                  const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 240, 200);
+                  setMenuNpc({
+                    npc,
+                    ...pos,
+                  });
+                }}
+                title={`${npc.nombre} — Clic: ver detalles | Doble clic: editar | Clic derecho: opciones`}
               >
                 <span className="afiche-clavo" aria-hidden="true" />
                 <span className="afiche-encabezado">
@@ -420,10 +462,10 @@ export default function PanelCrudSeccion({
                     onContextMenu={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
+                      window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
                       setObjetoDetalle(null);
-                      const x = Math.min(e.clientX, window.innerWidth - 170);
-                      const y = Math.min(e.clientY, window.innerHeight - 130);
-                      setMenuObjeto({ obj, x: Math.max(8, x), y: Math.max(8, y) });
+                      const pos = calcularPosicionMenu(e.clientX, e.clientY, 195, 165);
+                      setMenuObjeto({ obj, ...pos });
                     }}
                     title={`${obj.nombre} — Clic: ver detalles | Clic derecho: opciones`}
                   >
@@ -459,12 +501,11 @@ export default function PanelCrudSeccion({
                   onContextMenu={(evento) => {
                     evento.preventDefault();
                     evento.stopPropagation();
-                    const x = Math.min(evento.clientX, window.innerWidth - 190);
-                    const y = Math.min(evento.clientY, window.innerHeight - 150);
+                    window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                    const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 210, 195);
                     setMenuCampania({
                       campania: registro,
-                      x: Math.max(8, x),
-                      y: Math.max(8, y),
+                      ...pos,
                     });
                   }}
                 >
@@ -533,10 +574,76 @@ export default function PanelCrudSeccion({
               );
             })}
           </ul>
+        ) : modoVista === "efectos" ? (
+          <div className="fichas-efectos-rejilla">
+            {registros.map((recurso) => (
+              <button
+                type="button"
+                className="ficha-efecto-card"
+                key={recurso.id}
+                onClick={() => setEfectoDetalle(recurso)}
+                onContextMenu={(evento) => {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                  const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 215, 195);
+                  setMenuEfecto({ recurso, ...pos });
+                }}
+                title={`${recurso.nombre} — Clic: vista previa | Clic derecho: opciones`}
+              >
+                <div className="ficha-efecto-media">
+                  {recurso.tilesetUrl ? (
+                    <MiniaturaPrimerFrame
+                      src={recurso.tilesetUrl}
+                      columnas={recurso.tilesetColumnas || 5}
+                      filas={recurso.tilesetFilas || 4}
+                      alt={recurso.nombre}
+                    />
+                  ) : recurso.imagenAmbienteUrl ? (
+                    <ImagenProyecto src={recurso.imagenAmbienteUrl} alt={recurso.nombre} />
+                  ) : (
+                    <span className="ficha-efecto-icono" aria-hidden="true">
+                      {recurso.videoUrl ? "VID" : "SFX"}
+                    </span>
+                  )}
+                  <span className="ficha-efecto-cat">
+                    {recurso.categoria === "Animacion de combate"
+                      ? "Combate"
+                      : recurso.categoria === "Sonido de fondo"
+                        ? "Fondo"
+                        : "Ambiente"}
+                  </span>
+                  {recurso.bucle && <span className="ficha-efecto-bucle">Bucle</span>}
+                </div>
+                <div className="ficha-efecto-pie">
+                  <strong>{recurso.nombre}</strong>
+                  <small>
+                    {[
+                      recurso.audioUrl ? "Audio" : null,
+                      recurso.tilesetUrl ? "30 FPS" : null,
+                      recurso.videoUrl ? "Video" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Recurso"}
+                  </small>
+                </div>
+              </button>
+            ))}
+          </div>
         ) : (
           <ul className="crud-lista">
             {registros.map((registro) => (
-              <li className="crud-item" key={registro.id}>
+              <li
+                className="crud-item"
+                key={registro.id}
+                onContextMenu={(evento) => {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                  const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 200, 165);
+                  setMenuGenerico({ registro, ...pos });
+                }}
+              >
                 <div className="crud-item-datos">
                   <strong>{registro.nombre || registro.titulo}</strong>
                   <div className="crud-item-meta">
@@ -572,7 +679,7 @@ export default function PanelCrudSeccion({
       {/* Modal pequeno estilo hoja de "Se busca" del viejo oeste al dar clic */}
       {popover &&
         createPortal(
-          <div className="modal-fondo" onClick={() => setPopover(null)}>
+          <div className="modal-fondo">
             <article
               className={`modal-se-busca ${
                 popover.registro.personajeHistoria ? "historia" : ""
@@ -658,142 +765,337 @@ export default function PanelCrudSeccion({
         )}
 
       {/* Menu contextual con clic derecho para fichas de personajes */}
-      {menuPersonaje &&
-        createPortal(
-          <ul
-            className="menu-contextual-objeto"
-            style={{ left: `${menuPersonaje.x}px`, top: `${menuPersonaje.y}px` }}
-            onClick={(e) => e.stopPropagation()}
-            role="menu"
-          >
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  const objetivo = menuPersonaje.personaje;
-                  setMenuPersonaje(null);
-                  setPopover(null);
-                  setHojaPersonaje(objetivo);
-                }}
-              >
-                Editar hoja de personaje
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  const { id, ...resto } = menuPersonaje.personaje;
-                  setMenuPersonaje(null);
-                  onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
-                }}
-              >
-                Duplicar personaje
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  const objetivo = menuPersonaje.personaje;
-                  const seraHistoria = !objetivo.personajeHistoria;
-                  setMenuPersonaje(null);
-                  onGuardar(
-                    {
-                      ...objetivo,
-                      personajeHistoria: seraHistoria,
-                      campaniasDedicadas: seraHistoria ? objetivo.campaniasDedicadas || [] : [],
-                    },
-                    objetivo.id
-                  );
-                }}
-              >
-                {menuPersonaje.personaje.personajeHistoria
-                  ? "Convertir en personaje normal"
-                  : "Convertir en personaje de historia"}
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="opcion-eliminar"
-                onClick={() => {
-                  const idObjetivo = menuPersonaje.personaje.id;
-                  setMenuPersonaje(null);
-                  setPopover(null);
-                  onEliminar(idObjetivo);
-                }}
-              >
-                Eliminar personaje
-              </button>
-            </li>
-          </ul>,
-          document.body
-        )}
+      {menuPersonaje && (
+        <MenuContextual
+          x={menuPersonaje.x}
+          y={menuPersonaje.y}
+          titulo={menuPersonaje.personaje.nombre}
+          ariaLabel={`Acciones para ${menuPersonaje.personaje.nombre}`}
+          opciones={[
+            {
+              etiqueta: "Editar hoja de personaje",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuPersonaje.personaje;
+                setMenuPersonaje(null);
+                setPopover(null);
+                setHojaPersonaje(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar personaje",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuPersonaje.personaje;
+                setMenuPersonaje(null);
+                onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+              },
+            },
+            {
+              etiqueta: menuPersonaje.personaje.personajeHistoria
+                ? "Convertir en personaje normal"
+                : "Convertir en personaje de historia",
+              icono: menuPersonaje.personaje.personajeHistoria ? "basico" : "historia",
+              onClick: () => {
+                const objetivo = menuPersonaje.personaje;
+                const seraHistoria = !objetivo.personajeHistoria;
+                setMenuPersonaje(null);
+                onGuardar(
+                  {
+                    ...objetivo,
+                    personajeHistoria: seraHistoria,
+                    campaniasDedicadas: seraHistoria ? objetivo.campaniasDedicadas || [] : [],
+                  },
+                  objetivo.id
+                );
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar personaje",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuPersonaje.personaje.id;
+                setMenuPersonaje(null);
+                setPopover(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
 
-      {/* Menu contextual no radial para objetos del baul (clic derecho) */}
-      {menuCampania &&
-        createPortal(
-          <ul
-            className="menu-contextual-objeto"
-            style={{ left: `${menuCampania.x}px`, top: `${menuCampania.y}px` }}
-            onClick={(e) => e.stopPropagation()}
-            role="menu"
-          >
-            {menuCampania.campania.privacidad === "privada" && (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const objetivo = menuCampania.campania;
-                    setMenuCampania(null);
-                    if (!objetivo.tokenInvitacion) {
-                      const nuevoToken = generarTokenInvitacion();
-                      const actualizada = { ...objetivo, tokenInvitacion: nuevoToken };
-                      onGuardar(actualizada, objetivo.id);
-                      setCampaniaQr(actualizada);
-                    } else {
-                      setCampaniaQr(objetivo);
-                    }
-                  }}
-                >
-                  Mostrar QR
-                </button>
-              </li>
-            )}
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  const objetivo = menuCampania.campania;
-                  setMenuCampania(null);
-                  abrirModalEdicion(objetivo);
-                }}
-              >
-                Editar
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="opcion-eliminar"
-                onClick={() => {
-                  const idObjetivo = menuCampania.campania.id;
-                  setMenuCampania(null);
-                  onEliminar(idObjetivo);
-                }}
-              >
-                Eliminar
-              </button>
-            </li>
-          </ul>,
-          document.body
-        )}
+      {/* Menu contextual con clic derecho para NPCs */}
+      {menuNpc && (
+        <MenuContextual
+          x={menuNpc.x}
+          y={menuNpc.y}
+          titulo={menuNpc.npc.nombre}
+          ariaLabel={`Acciones para ${menuNpc.npc.nombre}`}
+          opciones={[
+            {
+              etiqueta: "Editar hoja",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuNpc.npc;
+                setMenuNpc(null);
+                abrirModalEdicion(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuNpc.npc;
+                setMenuNpc(null);
+                onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+              },
+            },
+            {
+              etiqueta:
+                menuNpc.npc.categoriaNpc === "combate"
+                  ? "Convertir en NPC basico"
+                  : "Convertir en NPC de batalla",
+              icono: menuNpc.npc.categoriaNpc === "combate" ? "basico" : "batalla",
+              onClick: () => {
+                const objetivo = menuNpc.npc;
+                const seraCombate = objetivo.categoriaNpc !== "combate";
+                setMenuNpc(null);
+                onGuardar(
+                  {
+                    ...objetivo,
+                    categoriaNpc: seraCombate ? "combate" : "civil",
+                    esEnemigo: seraCombate,
+                    alineacion: seraCombate ? "Enemigo" : "Aliado / Neutral",
+                  },
+                  objetivo.id
+                );
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuNpc.npc.id;
+                setMenuNpc(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
+
+      {/* Menu contextual con clic derecho para campanias */}
+      {menuCampania && (
+        <MenuContextual
+          x={menuCampania.x}
+          y={menuCampania.y}
+          titulo={menuCampania.campania.nombre}
+          ariaLabel={`Acciones para ${menuCampania.campania.nombre}`}
+          opciones={[
+            ...(menuCampania.campania.privacidad === "privada"
+              ? [
+                  {
+                    etiqueta: "Mostrar QR",
+                    icono: "qr",
+                    onClick: () => {
+                      const objetivo = menuCampania.campania;
+                      setMenuCampania(null);
+                      if (!objetivo.tokenInvitacion) {
+                        const nuevoToken = generarTokenInvitacion();
+                        const actualizada = { ...objetivo, tokenInvitacion: nuevoToken };
+                        onGuardar(actualizada, objetivo.id);
+                        setCampaniaQr(actualizada);
+                      } else {
+                        setCampaniaQr(objetivo);
+                      }
+                    },
+                  },
+                ]
+              : []),
+            {
+              etiqueta: "Editar",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                abrirModalEdicion(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, tokenInvitacion, ...resto } = menuCampania.campania;
+                setMenuCampania(null);
+                onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuCampania.campania.id;
+                setMenuCampania(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
+
+      {/* Menu contextual con clic derecho para mapas */}
+      {menuMapa && (
+        <MenuContextual
+          x={menuMapa.x}
+          y={menuMapa.y}
+          titulo={menuMapa.mapa.nombre}
+          ariaLabel={`Acciones para ${menuMapa.mapa.nombre}`}
+          opciones={[
+            {
+              etiqueta: "Editar",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuMapa.mapa;
+                setMenuMapa(null);
+                abrirModalEdicion(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuMapa.mapa;
+                setMenuMapa(null);
+                onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuMapa.mapa.id;
+                setMenuMapa(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
+
+      {/* Menu contextual con clic derecho para recursos de efectos y sonidos */}
+      {menuEfecto && (
+        <MenuContextual
+          x={menuEfecto.x}
+          y={menuEfecto.y}
+          titulo={menuEfecto.recurso.nombre}
+          ariaLabel={`Acciones para ${menuEfecto.recurso.nombre}`}
+          opciones={[
+            {
+              etiqueta: "Mostrar previa",
+              icono: "jugar",
+              onClick: () => {
+                const objetivo = menuEfecto.recurso;
+                setMenuEfecto(null);
+                setEfectoPreviaRapida(objetivo);
+              },
+            },
+            {
+              etiqueta: "Editar",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuEfecto.recurso;
+                setMenuEfecto(null);
+                abrirModalEdicion(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuEfecto.recurso;
+                setMenuEfecto(null);
+                onGuardar({ ...resto, nombre: `${resto.nombre} (Copia)` }, null);
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuEfecto.recurso.id;
+                setMenuEfecto(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
+
+      {/* Overlay oscurecido de previa rapida (clic derecho -> Mostrar previa) */}
+      {efectoPreviaRapida && (
+        <OverlayPreviaEfecto
+          recurso={efectoPreviaRapida}
+          onCerrar={() => setEfectoPreviaRapida(null)}
+        />
+      )}
+
+      {/* Menu contextual con clic derecho para registros genericos */}
+      {menuGenerico && (
+        <MenuContextual
+          x={menuGenerico.x}
+          y={menuGenerico.y}
+          titulo={menuGenerico.registro.nombre || menuGenerico.registro.titulo}
+          ariaLabel={`Acciones para ${menuGenerico.registro.nombre || menuGenerico.registro.titulo}`}
+          opciones={[
+            {
+              etiqueta: "Editar",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuGenerico.registro;
+                setMenuGenerico(null);
+                abrirModalEdicion(objetivo);
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuGenerico.registro;
+                setMenuGenerico(null);
+                onGuardar(
+                  { ...resto, nombre: `${resto.nombre || resto.titulo || "Registro"} (Copia)` },
+                  null
+                );
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
+                const idObjetivo = menuGenerico.registro.id;
+                setMenuGenerico(null);
+                onEliminar(idObjetivo);
+              },
+            },
+          ]}
+        />
+      )}
 
       {/* Modal de codigo QR para invitacion a campania privada */}
       {campaniaQr &&
         createPortal(
-          <div className="modal-fondo" onClick={() => setCampaniaQr(null)}>
+          <div className="modal-fondo">
             <article
               className="modal-qr-campania"
               onClick={(e) => e.stopPropagation()}
@@ -868,54 +1170,47 @@ export default function PanelCrudSeccion({
         )}
 
       {menuObjeto && (
-        <ul
-          className="menu-contextual-objeto"
-          style={{ left: `${menuObjeto.x}px`, top: `${menuObjeto.y}px` }}
-          onClick={(e) => e.stopPropagation()}
-          role="menu"
-        >
-          <li>
-            <button
-              type="button"
-              onClick={() => {
-                const { id, ...resto } = menuObjeto.obj;
-                onGuardar({ ...resto, nombre: `${menuObjeto.obj.nombre} (Copia)` }, null);
-                setMenuObjeto(null);
-              }}
-            >
-              Duplicar
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              onClick={() => {
+        <MenuContextual
+          x={menuObjeto.x}
+          y={menuObjeto.y}
+          titulo={menuObjeto.obj.nombre}
+          ariaLabel={`Acciones para ${menuObjeto.obj.nombre}`}
+          opciones={[
+            {
+              etiqueta: "Editar",
+              icono: "editar",
+              onClick: () => {
                 const objetivo = menuObjeto.obj;
                 setMenuObjeto(null);
                 abrirModalEdicion(objetivo);
-              }}
-            >
-              Editar
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              className="opcion-eliminar"
-              onClick={() => {
+              },
+            },
+            {
+              etiqueta: "Duplicar",
+              icono: "duplicar",
+              onClick: () => {
+                const { id, ...resto } = menuObjeto.obj;
+                onGuardar({ ...resto, nombre: `${menuObjeto.obj.nombre} (Copia)` }, null);
+                setMenuObjeto(null);
+              },
+            },
+            { separador: true },
+            {
+              etiqueta: "Eliminar",
+              icono: "eliminar",
+              peligro: true,
+              onClick: () => {
                 onEliminar(menuObjeto.obj.id);
                 setMenuObjeto(null);
-              }}
-            >
-              Eliminar
-            </button>
-          </li>
-        </ul>
+              },
+            },
+          ]}
+        />
       )}
 
       {/* Modal simple y pequeno de informacion basica del objeto (clic normal) */}
       {objetoDetalle && (
-        <div className="modal-fondo" onClick={() => setObjetoDetalle(null)}>
+        <div className="modal-fondo">
           <article
             className="modal-objeto-basico"
             onClick={(e) => e.stopPropagation()}
@@ -955,7 +1250,7 @@ export default function PanelCrudSeccion({
 
       {/* Modal de informacion basica del NPC (1 clic en afiche) */}
       {npcDetalle && (
-        <div className="modal-fondo" onClick={() => setNpcDetalle(null)}>
+        <div className="modal-fondo">
           <article
             className="modal-npc-basico"
             onClick={(e) => e.stopPropagation()}
@@ -1042,6 +1337,29 @@ export default function PanelCrudSeccion({
         />
       )}
 
+      {/* Modal de vista previa de efecto/sonido (1 clic en ficha 180px) */}
+      {efectoDetalle && (
+        <ModalVistaPreviaEfecto
+          recurso={efectoDetalle}
+          onCambiarVelocidad={(nuevaVelocidad) => {
+            const actualizado = { ...efectoDetalle, velocidad: nuevaVelocidad };
+            setEfectoDetalle(actualizado);
+            onGuardar(actualizado, actualizado.id);
+          }}
+          onEditar={() => {
+            const objetivo = efectoDetalle;
+            setEfectoDetalle(null);
+            abrirModalEdicion(objetivo);
+          }}
+          onEliminar={() => {
+            const idObjetivo = efectoDetalle.id;
+            setEfectoDetalle(null);
+            onEliminar(idObjetivo);
+          }}
+          onCerrar={() => setEfectoDetalle(null)}
+        />
+      )}
+
       {/* Modal de creacion / edicion */}
       {modalAbierto && modoVista === "fichas" && (
         <ModalCrearPersonaje
@@ -1114,14 +1432,28 @@ export default function PanelCrudSeccion({
         />
       )}
 
+      {modalAbierto && tipoModal === "efectoSonido" && (
+        <ModalCrearEfectoSonido
+          recursoInicial={
+            editandoId ? registros.find((r) => r.id === editandoId) || null : null
+          }
+          onGuardar={(datosRecurso) => {
+            onGuardar(datosRecurso, editandoId);
+            cerrarModal();
+          }}
+          onCerrar={cerrarModal}
+        />
+      )}
+
       {modalAbierto &&
         modoVista !== "fichas" &&
         tipoModal !== "campania" &&
         tipoModal !== "mapa" &&
         tipoModal !== "npc" &&
         tipoModal !== "objeto" &&
+        tipoModal !== "efectoSonido" &&
         createPortal(
-        <div className="modal-fondo" onClick={cerrarModal}>
+        <div className="modal-fondo">
           <div
             className="modal-panel"
             onClick={(evento) => evento.stopPropagation()}

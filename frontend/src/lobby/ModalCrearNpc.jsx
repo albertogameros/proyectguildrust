@@ -195,7 +195,7 @@ export default function ModalCrearNpc({
   }
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <article
         className="modal-npc-panel"
         onClick={(e) => e.stopPropagation()}
@@ -237,7 +237,11 @@ export default function ModalCrearNpc({
             </button>
           </div>
 
-          <RecortadorRetrato imagenActual={imagenUrl} onRecorteListo={setImagenUrl} />
+          <RecortadorRetrato
+            imagenActual={imagenUrl}
+            onRecorteListo={setImagenUrl}
+            iniciarCerrado
+          />
 
           <div className="camp-grid-3">
             <label className="camp-campo">

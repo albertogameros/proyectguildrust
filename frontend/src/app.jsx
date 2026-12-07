@@ -392,6 +392,32 @@ export default function App() {
     }
   }
 
+  async function actualizarPerfil(cambios) {
+    if (!perfil) return;
+    const { nuevaContrasena, ...camposPerfil } = cambios;
+    try {
+      const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
+      if (cuentas.length > 0) {
+        const actualizadas = cuentas.map((c) => {
+          if (c.id !== perfil.id && c.email?.toLowerCase() !== perfil.email?.toLowerCase()) {
+            return c;
+          }
+          return {
+            ...c,
+            nombre_usuario: camposPerfil.nombre_usuario ?? c.nombre_usuario,
+            email: camposPerfil.email ?? c.email,
+            biografia: camposPerfil.biografia ?? c.biografia,
+            ...(nuevaContrasena ? { contrasena: nuevaContrasena } : {}),
+          };
+        });
+        window.localStorage.setItem(CLAVE_CUENTAS_DEV, JSON.stringify(actualizadas));
+      }
+    } catch {
+      // Ignorar errores de localStorage
+    }
+    setPerfil((prev) => (prev ? { ...prev, ...camposPerfil } : prev));
+  }
+
   function obtenerCampaniaPorToken(token) {
     if (!token) return null;
     const campanias = cargarJson(CLAVE_CAMPANIAS_STORAGE, []);
@@ -471,8 +497,9 @@ export default function App() {
     if (pantallaVisible === "salon" && perfil) {
       return (
         <VistaLobby
-          key={perfil.id || perfil.nombre_usuario}
+          key={perfil.id || "sesion"}
           perfil={perfil}
+          onActualizarPerfil={actualizarPerfil}
           onSolicitarSerDm={promoverADm}
           onCerrarSesion={volverAlInicio}
           onVolverBienvenida={() => cambiarPantalla("bienvenida", "retroceder")}

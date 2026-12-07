@@ -184,7 +184,7 @@ export default function ModalCrearObjeto({
   }
 
   return createPortal(
-    <div className="modal-fondo" onClick={onCerrar}>
+    <div className="modal-fondo">
       <article
         className="modal-objeto-panel"
         onClick={(e) => e.stopPropagation()}

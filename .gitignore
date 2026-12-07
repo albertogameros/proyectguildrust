@@ -4,6 +4,9 @@
 /src-tauri/target
 /.env
 /build
+/assets/FXs
+/assets/imagenes
+/assets/sounds
 commands.txt
 AGENTS.md
 
@@ -15,3 +18,4 @@ AGENTS.md
 .env.*
 Thumbs.db
 .DS_Store
+

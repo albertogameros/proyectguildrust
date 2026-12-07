@@ -10,6 +10,9 @@ import { solicitarApi } from "../api";
 import ImagenProyecto from "../componentes/ImagenProyecto";
 import PanelCrudSeccion from "./PanelCrudSeccion";
 import SeccionTerminologia from "./SeccionTerminologia";
+import PaginaPerfilUsuario from "./PaginaPerfilUsuario";
+import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
+import { sanitizarHtmlSoloTexto } from "./EditorTextoEnriquecido";
 import "./lobby.scss";
 
 const CLAVE_CAMPANIAS = "guild_campanias_locales_v1";
@@ -19,7 +22,7 @@ const CLAVE_CAMPANIAS = "guild_campanias_locales_v1";
  * en el tablon de campanias. Muestra el boton "ver mas..." solo cuando el texto
  * supera los 5 renglones visibles.
  */
-function TextoExpandiblePergamino({ texto, claseTexto = "" }) {
+function TextoExpandiblePergamino({ texto, claseTexto = "", esHtml = false }) {
   const [expandido, setExpandido] = useState(false);
   const [excedeLimite, setExcedeLimite] = useState(false);
   const textoRef = useRef(null);
@@ -37,12 +40,20 @@ function TextoExpandiblePergamino({ texto, claseTexto = "" }) {
 
   return (
     <div className="pergamino-texto-expandible">
-      <div
-        ref={textoRef}
-        className={`${claseTexto} ${expandido ? "expandido" : "colapsado-5"}`.trim()}
-      >
-        {texto}
-      </div>
+      {esHtml ? (
+        <div
+          ref={textoRef}
+          className={`${claseTexto} texto-enriquecido-render ${expandido ? "expandido" : "colapsado-5"}`.trim()}
+          dangerouslySetInnerHTML={{ __html: sanitizarHtmlSoloTexto(texto) }}
+        />
+      ) : (
+        <div
+          ref={textoRef}
+          className={`${claseTexto} ${expandido ? "expandido" : "colapsado-5"}`.trim()}
+        >
+          {texto}
+        </div>
+      )}
       {(excedeLimite || expandido) && (
         <button
           type="button"
@@ -126,6 +137,7 @@ function renderizarEstrellas(valor) {
  */
 export default function VistaLobby({
   perfil,
+  onActualizarPerfil,
   onSolicitarSerDm,
   onCerrarSesion,
   onVolverBienvenida,
@@ -157,6 +169,26 @@ export default function VistaLobby({
   const [modalMiCuenta, setModalMiCuenta] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
   const [sesionActivaCampania, setSesionActivaCampania] = useState(null);
+  const [menuNavegacion, setMenuNavegacion] = useState(null);
+  const [menuCampaniaTablon, setMenuCampaniaTablon] = useState(null);
+
+  useEffect(() => {
+    function cerrarMenus() {
+      setMenuNavegacion(null);
+      setMenuCampaniaTablon(null);
+    }
+    function cerrarConEscape(evento) {
+      if (evento.key === "Escape") cerrarMenus();
+    }
+    window.addEventListener("click", cerrarMenus);
+    window.addEventListener("keydown", cerrarConEscape);
+    window.addEventListener("guild:cerrar-menus", cerrarMenus);
+    return () => {
+      window.removeEventListener("click", cerrarMenus);
+      window.removeEventListener("keydown", cerrarConEscape);
+      window.removeEventListener("guild:cerrar-menus", cerrarMenus);
+    };
+  }, []);
 
   useEffect(() => {
     function manejarOnline() { setEnLinea(true); }
@@ -359,12 +391,11 @@ export default function VistaLobby({
           nombre: "categoria",
           etiqueta: "Categoria",
           tipo: "select",
-          valorInicial: "Sonido ambiental",
+          valorInicial: "Animacion de ambiente",
           opciones: [
-            { valor: "Sonido ambiental", etiqueta: "Sonido ambiental" },
-            { valor: "Efecto de sonido", etiqueta: "Efecto de sonido (SFX)" },
-            { valor: "Musica", etiqueta: "Musica de fondo" },
-            { valor: "Efecto visual", etiqueta: "Efecto visual (FX)" },
+            { valor: "Animacion de ambiente", etiqueta: "Animacion de ambiente" },
+            { valor: "Sonido de fondo", etiqueta: "Sonido de fondo" },
+            { valor: "Animacion de combate", etiqueta: "Animacion de combate" },
           ],
           requerido: true,
         },
@@ -520,8 +551,122 @@ export default function VistaLobby({
     }
   }
 
+  async function sincronizarAmbosSistemas(datosRemotos = {}) {
+    if (!enLinea) {
+      throw new Error("Necesitas conexion a internet para sincronizar con MySQL.");
+    }
+    const colecciones = ["campanias", "personajes", "mapas", "npcs", "objetos", "efectosSonidos"];
+    let subidos = 0;
+    let descargados = 0;
+
+    // 1. Procesar cola pendiente offline
+    if (colaPendiente.length > 0 && (isTauri() || import.meta.env.DEV)) {
+      for (const item of colaPendiente) {
+        if (item.tipo === "eliminar_campania") {
+          if (isTauri()) await invoke("eliminar_campania_mysql", { id: String(item.id) });
+          else await solicitarApi(`/campaigns/${encodeURIComponent(item.id)}`, undefined, "DELETE");
+        } else if (item.tipo === "eliminar") {
+          if (isTauri()) await invoke("eliminar_entidad_mysql", { id: item.id });
+          else await solicitarApi(`/entities/${encodeURIComponent(item.id)}`, undefined, "DELETE");
+        } else {
+          const args = {
+            id: item.id,
+            coleccion: item.coleccion,
+            usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
+            datosJson: JSON.stringify(item.registro),
+          };
+          if (isTauri()) await invoke("guardar_entidad_mysql", args);
+          else await solicitarApi("/entities", args);
+        }
+        subidos += 1;
+      }
+      setColaPendiente([]);
+    }
+
+    // 2. Subir registros locales que no existen en MySQL y bajar los de MySQL que no existen en local
+    const siguienteDatos = { ...datos };
+    for (const coleccion of colecciones) {
+      const listaLocal = datos[coleccion] || [];
+      const listaRemota = datosRemotos[coleccion] || [];
+      const idsRemotos = new Set(listaRemota.map((r) => String(r.id)));
+      const idsLocales = new Set(listaLocal.map((l) => String(l.id)));
+
+      for (const itemLocal of listaLocal) {
+        if (!idsRemotos.has(String(itemLocal.id)) && (isTauri() || import.meta.env.DEV)) {
+          const args = {
+            id: String(itemLocal.id),
+            coleccion,
+            usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
+            datosJson: JSON.stringify(itemLocal),
+          };
+          if (isTauri()) await invoke("guardar_entidad_mysql", args);
+          else await solicitarApi("/entities", args);
+          subidos += 1;
+        }
+      }
+
+      const faltantesLocales = listaRemota.filter((r) => !idsLocales.has(String(r.id)));
+      if (faltantesLocales.length > 0) {
+        siguienteDatos[coleccion] = [...faltantesLocales, ...listaLocal];
+        descargados += faltantesLocales.length;
+      }
+    }
+
+    datosPreviosRef.current = siguienteDatos;
+    setDatos(siguienteDatos);
+    try {
+      const { campanias, ...propios } = siguienteDatos;
+      window.localStorage.setItem(CLAVE_CAMPANIAS, JSON.stringify(campanias));
+      window.localStorage.setItem(claveDatosPerfil(perfil), JSON.stringify(propios));
+    } catch {
+      // Ignorar cuota localStorage
+    }
+    return { subidos, descargados };
+  }
+
+  async function importarDatosRespaldo(datosImportados) {
+    const colecciones = ["campanias", "personajes", "mapas", "npcs", "objetos", "efectosSonidos"];
+    let totalImportados = 0;
+    const siguienteDatos = { ...datos };
+
+    for (const coleccion of colecciones) {
+      const entrantes = Array.isArray(datosImportados[coleccion]) ? datosImportados[coleccion] : [];
+      if (entrantes.length === 0) continue;
+      const mapaActual = new Map((siguienteDatos[coleccion] || []).map((item) => [String(item.id), item]));
+      for (const registro of entrantes) {
+        if (!registro || typeof registro !== "object") continue;
+        const idFinal = String(registro.id || `${coleccion}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+        const normalizado = { ...registro, id: idFinal };
+        mapaActual.set(idFinal, normalizado);
+        totalImportados += 1;
+        if (enLinea && (isTauri() || import.meta.env.DEV)) {
+          const args = {
+            id: idFinal,
+            coleccion,
+            usuarioId: obtenerIdUsuarioNumerico(perfil) || 0,
+            datosJson: JSON.stringify(normalizado),
+          };
+          if (isTauri()) await invoke("guardar_entidad_mysql", args);
+          else await solicitarApi("/entities", args);
+        }
+      }
+      siguienteDatos[coleccion] = Array.from(mapaActual.values());
+    }
+
+    datosPreviosRef.current = siguienteDatos;
+    setDatos(siguienteDatos);
+    try {
+      const { campanias, ...propios } = siguienteDatos;
+      window.localStorage.setItem(CLAVE_CAMPANIAS, JSON.stringify(campanias));
+      window.localStorage.setItem(claveDatosPerfil(perfil), JSON.stringify(propios));
+    } catch {
+      // Ignorar cuota localStorage
+    }
+    return totalImportados;
+  }
+
   function obtenerZona(idSeccion) {
-    if (idSeccion === "lobby" || idSeccion === "terminologia") return "pared-tablon";
+    if (idSeccion === "lobby" || idSeccion === "terminologia" || idSeccion === "perfil") return "pared-tablon";
     if (idSeccion === "personajes") return "rincon-personajes";
     return "mesa-central";
   }
@@ -550,7 +695,7 @@ export default function VistaLobby({
 
   const seccionesMesaCentral = ["campanias", "mapas", "npcs", "objetos", "efectosSonidos"];
   const zonaHabitacion =
-    seccionActiva === "lobby" || seccionActiva === "terminologia"
+    seccionActiva === "lobby" || seccionActiva === "terminologia" || seccionActiva === "perfil"
       ? "pared-tablon"
       : seccionActiva === "personajes"
         ? "rincon-personajes"
@@ -696,8 +841,16 @@ export default function VistaLobby({
     { id: "cenital-90", etiqueta: "Vista cenital 90 grados" },
   ];
 
+  function manejarMenuContextualNavegacion(evento) {
+    if (editorCamaraAbierto || vistasOcultas) return;
+    evento.preventDefault();
+    window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+    const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 240, esDm ? 360 : 220);
+    setMenuNavegacion(pos);
+  }
+
   return (
-    <div className="lobby-contenedor">
+    <div className="lobby-contenedor" onContextMenu={manejarMenuContextualNavegacion}>
       <DioramaTaberna3D
         zona={zonaHabitacion}
         enMovimiento={enDesplazamiento3d}
@@ -933,9 +1086,9 @@ export default function VistaLobby({
           )}
           <button
             type="button"
-            className="nav-enlace nav-usuario"
-            onClick={() => setModalMiCuenta(true)}
-            title="Abrir Mi Cuenta y sincronizacion"
+            className={`nav-enlace nav-usuario ${seccionActiva === "perfil" ? "nav-enlace-activo" : ""}`}
+            onClick={() => seleccionarSeccion("perfil")}
+            title="Abrir perfil de usuario y sincronizacion"
           >
             {perfil.nombre_usuario}
             {colaPendiente.length > 0 ? ` (${colaPendiente.length})` : ""}
@@ -1052,7 +1205,17 @@ export default function VistaLobby({
 
               <div className="pergaminos-rejilla">
                 {campaniasVisibles.map((campania) => (
-                  <article className="pergamino-card" key={campania.id}>
+                  <article
+                    className="pergamino-card"
+                    key={campania.id}
+                    onContextMenu={(evento) => {
+                      evento.preventDefault();
+                      evento.stopPropagation();
+                      window.dispatchEvent(new CustomEvent("guild:cerrar-menus"));
+                      const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 230, 180);
+                      setMenuCampaniaTablon({ campania, ...pos });
+                    }}
+                  >
                     <span className="tachuela" aria-hidden="true" />
                     <div className="pergamino-cabecera-media">
                       <div className="pergamino-imagen-marco">
@@ -1118,8 +1281,20 @@ export default function VistaLobby({
                       <TextoExpandiblePergamino
                         texto={campania.reglamento || "Reglas estandar de la edicion activa."}
                         claseTexto="pergamino-reglamento"
+                        esHtml
                       />
                     </div>
+
+                    {campania.reglasMuerteDescanso && (
+                      <div className="pergamino-bloque">
+                        <h4>MUERTE Y DESCANSO</h4>
+                        <TextoExpandiblePergamino
+                          texto={campania.reglasMuerteDescanso}
+                          claseTexto="pergamino-reglamento"
+                          esHtml
+                        />
+                      </div>
+                    )}
 
                     <div className="pergamino-acciones-camp">
                       {esDm && perteneceAlUsuario(campania, perfil, "dmId", "dm") ? (
@@ -1172,6 +1347,19 @@ export default function VistaLobby({
           </>
         ) : seccionVisible === "terminologia" ? (
           <SeccionTerminologia onVolverLobby={() => seleccionarSeccion("lobby")} />
+        ) : seccionVisible === "perfil" ? (
+          <PaginaPerfilUsuario
+            perfil={perfil}
+            esDm={esDm}
+            enLinea={enLinea}
+            datosLocales={datos}
+            colaPendiente={colaPendiente}
+            onActualizarPerfil={onActualizarPerfil}
+            onSolicitarSerDm={onSolicitarSerDm}
+            onSincronizarBidireccional={sincronizarAmbosSistemas}
+            onImportarDatos={importarDatosRespaldo}
+            onVolverLobby={() => seleccionarSeccion("lobby")}
+          />
         ) : (
           configActual && (
             <PanelCrudSeccion
@@ -1200,7 +1388,9 @@ export default function VistaLobby({
                       ? "npcs"
                       : seccionActiva === "objetos"
                         ? "cofre"
-                        : "lista"
+                        : seccionActiva === "efectosSonidos"
+                          ? "efectos"
+                          : "lista"
               }
               tipoModal={
                 seccionActiva === "campanias"
@@ -1211,7 +1401,9 @@ export default function VistaLobby({
                       ? "npc"
                       : seccionActiva === "objetos"
                         ? "objeto"
-                        : "generico"
+                        : seccionActiva === "efectosSonidos"
+                          ? "efectoSonido"
+                          : "generico"
               }
               campanias={datos.campanias || []}
               npcsDisponibles={datos.npcs || []}
@@ -1321,7 +1513,7 @@ export default function VistaLobby({
 
       {/* Modal Mi Cuenta / Perfil de Usuario y Sincronizacion */}
       {modalMiCuenta && (
-        <div className="modal-fondo" onClick={() => setModalMiCuenta(false)}>
+        <div className="modal-fondo">
           <article
             className="modal-npc-basico"
             onClick={(e) => e.stopPropagation()}
@@ -1372,9 +1564,189 @@ export default function VistaLobby({
         </div>
       )}
 
+      {/* Menu contextual de navegacion general (fuera de ingame) */}
+      {menuNavegacion && (
+        <MenuContextual
+          x={menuNavegacion.x}
+          y={menuNavegacion.y}
+          titulo="Navegacion del Gremio"
+          ariaLabel="Menu contextual de navegacion"
+          opciones={[
+            {
+              etiqueta: "Tablon de campanias",
+              icono: "tablon",
+              deshabilitado: seccionActiva === "lobby",
+              onClick: () => {
+                setMenuNavegacion(null);
+                seleccionarSeccion("lobby");
+              },
+            },
+            {
+              etiqueta: "Personajes",
+              icono: "basico",
+              deshabilitado: seccionActiva === "personajes",
+              onClick: () => {
+                setMenuNavegacion(null);
+                seleccionarSeccion("personajes");
+              },
+            },
+            {
+              etiqueta: "Terminologia",
+              icono: "historia",
+              deshabilitado: seccionActiva === "terminologia",
+              onClick: () => {
+                setMenuNavegacion(null);
+                seleccionarSeccion("terminologia");
+              },
+            },
+            ...(esDm
+              ? [
+                  { separador: true },
+                  {
+                    etiqueta: "Campanias",
+                    icono: "tablon",
+                    deshabilitado: seccionActiva === "campanias",
+                    onClick: () => {
+                      setMenuNavegacion(null);
+                      seleccionarSeccion("campanias");
+                    },
+                  },
+                  {
+                    etiqueta: "Mapas",
+                    icono: "mapa",
+                    deshabilitado: seccionActiva === "mapas",
+                    onClick: () => {
+                      setMenuNavegacion(null);
+                      seleccionarSeccion("mapas");
+                    },
+                  },
+                  {
+                    etiqueta: "NPCs",
+                    icono: "batalla",
+                    deshabilitado: seccionActiva === "npcs",
+                    onClick: () => {
+                      setMenuNavegacion(null);
+                      seleccionarSeccion("npcs");
+                    },
+                  },
+                  {
+                    etiqueta: "Objetos",
+                    icono: "objeto",
+                    deshabilitado: seccionActiva === "objetos",
+                    onClick: () => {
+                      setMenuNavegacion(null);
+                      seleccionarSeccion("objetos");
+                    },
+                  },
+                  {
+                    etiqueta: "Efectos y sonidos",
+                    icono: "sonido",
+                    deshabilitado: seccionActiva === "efectosSonidos",
+                    onClick: () => {
+                      setMenuNavegacion(null);
+                      seleccionarSeccion("efectosSonidos");
+                    },
+                  },
+                ]
+              : []),
+            { separador: true },
+            {
+              etiqueta: "Mi cuenta / Perfil",
+              icono: "cuenta",
+              deshabilitado: seccionActiva === "perfil",
+              onClick: () => {
+                setMenuNavegacion(null);
+                seleccionarSeccion("perfil");
+              },
+            },
+            {
+              etiqueta: "Volver a la entrada",
+              icono: "volver",
+              onClick: () => {
+                setMenuNavegacion(null);
+                onVolverBienvenida();
+              },
+            },
+            {
+              etiqueta: "Cerrar sesion",
+              icono: "salir",
+              peligro: true,
+              onClick: () => {
+                setMenuNavegacion(null);
+                onCerrarSesion();
+              },
+            },
+          ]}
+        />
+      )}
+
+      {/* Menu contextual de campania en el tablon principal */}
+      {menuCampaniaTablon && (() => {
+        const camp = menuCampaniaTablon.campania;
+        const esPropietarioDm = esDm && perteneceAlUsuario(camp, perfil, "dmId", "dm");
+        const estaInscrito = (camp.jugadoresInscritos || []).includes(perfil.nombre_usuario);
+        const opciones = [];
+        if (esPropietarioDm) {
+          opciones.push({
+            etiqueta: camp.estado === "INICIADA" ? "Entrar a sesion (DM)" : "Iniciar partida (DM)",
+            icono: "jugar",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              iniciarPartidaCampania(camp);
+            },
+          });
+          opciones.push({
+            etiqueta: "Administrar campanias",
+            icono: "editar",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              seleccionarSeccion("campanias");
+            },
+          });
+        } else if (estaInscrito) {
+          opciones.push({
+            etiqueta: camp.estado === "INICIADA" ? "Unirse a la sesion" : "Esperando al DM...",
+            icono: "jugar",
+            deshabilitado: camp.estado !== "INICIADA",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              setSesionActivaCampania(camp);
+            },
+          });
+          opciones.push({
+            etiqueta: "Abandonar campania",
+            icono: "eliminar",
+            peligro: true,
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              setModalAbandonar(camp);
+              setRazonAbandono("");
+            },
+          });
+        } else {
+          opciones.push({
+            etiqueta: "Solicitar entrar",
+            icono: "nuevo",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              solicitarEntrarCampania(camp);
+            },
+          });
+        }
+        return (
+          <MenuContextual
+            x={menuCampaniaTablon.x}
+            y={menuCampaniaTablon.y}
+            titulo={camp.nombre}
+            ariaLabel={`Acciones para ${camp.nombre}`}
+            opciones={opciones}
+          />
+        );
+      })()}
+
       {/* Modal de confirmacion y razones de abandono */}
       {modalAbandonar && (
-        <div className="modal-fondo" onClick={() => setModalAbandonar(null)}>
+        <div className="modal-fondo">
           <form
             className="modal-npc-basico"
             onClick={(e) => e.stopPropagation()}

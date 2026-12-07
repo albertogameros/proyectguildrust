@@ -58,6 +58,9 @@ if (api.exitCode !== null || Date.now() >= limite) {
   console.error("El API no estuvo disponible en 127.0.0.1:1421 despues de esperar 120 segundos.");
   cerrar(1);
 } else {
-  vite = spawn("npm", ["run", "dev:vite"], { stdio: "inherit" });
+  vite = spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "dev:vite"], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
   vite.on("exit", (codigo) => cerrar(codigo || 0));
 }

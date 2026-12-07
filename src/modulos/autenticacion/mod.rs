@@ -59,7 +59,7 @@ fn tipo_sql_campo(tipo: &str) -> &'static str {
     match tipo {
         "booleano" => "TINYINT(1)",
         "numero" => "DECIMAL(30,10)",
-        "json" => "JSON",
+        "json" => "LONGTEXT",
         _ => "LONGTEXT",
     }
 }
@@ -325,7 +325,7 @@ impl ServicioAutenticacionMysql {
                 ).map_err(|e| format!("No se pudo convertir un valor de {clave_json}: {e}"))?;
             }
             conn.query_drop(format!(
-                "ALTER TABLE ProyectoGUILD.{tabla} MODIFY COLUMN `{columna_sql}` JSON NULL"
+                "ALTER TABLE ProyectoGUILD.{tabla} MODIFY COLUMN `{columna_sql}` LONGTEXT NULL"
             )).map_err(|e| format!("No se pudo promover {clave_json} a JSON: {e}"))?;
             conn.exec_drop(
                 "UPDATE ProyectoGUILD.campos_entidad_guild SET tipo_dato = 'json'
