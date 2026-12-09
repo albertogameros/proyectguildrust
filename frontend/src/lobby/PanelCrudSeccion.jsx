@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import ImagenProyecto from "../componentes/ImagenProyecto";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
 import ModalCrearCampania from "./ModalCrearCampania";
+import ModalGestionMesas from "./modalgestionmesas";
 import ModalCrearMapa from "./ModalCrearMapa";
 import ModalCrearNpc from "./ModalCrearNpc";
 import ModalCrearObjeto from "./ModalCrearObjeto";
@@ -63,6 +64,7 @@ export default function PanelCrudSeccion({
   const [menuEfecto, setMenuEfecto] = useState(null);
   const [menuGenerico, setMenuGenerico] = useState(null);
   const [campaniaQr, setCampaniaQr] = useState(null);
+  const [campaniaMesas, setCampaniaMesas] = useState(null);
   const [qrCampaniaDataUrl, setQrCampaniaDataUrl] = useState("");
   const [enlaceQrCopiado, setEnlaceQrCopiado] = useState(false);
 
@@ -917,6 +919,15 @@ export default function PanelCrudSeccion({
                 ]
               : []),
             {
+              etiqueta: "Gestionar mesas",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaMesas(objetivo);
+              },
+            },
+            {
               etiqueta: "Editar",
               icono: "editar",
               onClick: () => {
@@ -957,6 +968,15 @@ export default function PanelCrudSeccion({
           titulo={menuMapa.mapa.nombre}
           ariaLabel={`Acciones para ${menuMapa.mapa.nombre}`}
           opciones={[
+            {
+              etiqueta: "Gestionar mesas",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaMesas(objetivo);
+              },
+            },
             {
               etiqueta: "Editar",
               icono: "editar",
@@ -1005,6 +1025,15 @@ export default function PanelCrudSeccion({
                 const objetivo = menuEfecto.recurso;
                 setMenuEfecto(null);
                 setEfectoPreviaRapida(objetivo);
+              },
+            },
+            {
+              etiqueta: "Gestionar mesas",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaMesas(objetivo);
               },
             },
             {
@@ -1057,6 +1086,15 @@ export default function PanelCrudSeccion({
           ariaLabel={`Acciones para ${menuGenerico.registro.nombre || menuGenerico.registro.titulo}`}
           opciones={[
             {
+              etiqueta: "Gestionar mesas",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaMesas(objetivo);
+              },
+            },
+            {
               etiqueta: "Editar",
               icono: "editar",
               onClick: () => {
@@ -1093,6 +1131,16 @@ export default function PanelCrudSeccion({
       )}
 
       {/* Modal de codigo QR para invitacion a campania privada */}
+      {campaniaMesas && (
+        <ModalGestionMesas
+          campania={campaniaMesas}
+          onGuardarMesas={(campaniaObjetivo, mesasActualizadas) => {
+            onGuardar({ ...campaniaObjetivo, mesas: mesasActualizadas }, campaniaObjetivo.id);
+          }}
+          onCerrar={() => setCampaniaMesas(null)}
+        />
+      )}
+
       {campaniaQr &&
         createPortal(
           <div className="modal-fondo">
@@ -1176,6 +1224,15 @@ export default function PanelCrudSeccion({
           titulo={menuObjeto.obj.nombre}
           ariaLabel={`Acciones para ${menuObjeto.obj.nombre}`}
           opciones={[
+            {
+              etiqueta: "Gestionar mesas",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaMesas(objetivo);
+              },
+            },
             {
               etiqueta: "Editar",
               icono: "editar",
