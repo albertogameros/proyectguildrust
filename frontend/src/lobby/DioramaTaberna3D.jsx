@@ -196,7 +196,7 @@ export default function DioramaTaberna3D({
             ctx.lineTo(s1[0], s1[1]);
             ctx.lineTo(s2[0], s2[1]);
             ctx.closePath();
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.62)`;
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 1)`;
             ctx.fill();
           }
         }
