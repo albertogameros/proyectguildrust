@@ -5,6 +5,7 @@ import ImagenProyecto from "../componentes/ImagenProyecto";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
 import ModalCrearCampania from "./ModalCrearCampania";
 import ModalGestionMesas from "./modalgestionmesas";
+import ModalGestionSolicitudes from "./modalgestionsolicitudes";
 import ModalCrearMapa from "./ModalCrearMapa";
 import ModalCrearNpc from "./ModalCrearNpc";
 import ModalCrearObjeto from "./ModalCrearObjeto";
@@ -26,6 +27,32 @@ import {
  * - Vista en lista (por defecto) o en fichas cuadradas (para personajes),
  *   con ventana flotante al hacer un clic y hoja de personaje al hacer doble clic.
  */
+export function InsigniaOrigen({ registro }) {
+  const esLocal =
+    registro?._origen === "local" ||
+    registro?.origen === "local" ||
+    registro?.sincronizado === false ||
+    String(registro?.id || "").startsWith("local_");
+
+  return (
+    <span
+      className={`insignia-origen-registro ${esLocal ? "local" : "mysql"}`}
+      title={esLocal ? "Registro local" : "Base de datos MySQL"}
+      aria-label={esLocal ? "Registro local" : "Base de datos MySQL"}
+    >
+      {esLocal ? (
+        <svg className="icon-home" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z" />
+        </svg>
+      ) : (
+        <svg className="icon-cloud" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 export default function PanelCrudSeccion({
   titulo,
   subtitulo,
@@ -65,6 +92,7 @@ export default function PanelCrudSeccion({
   const [menuGenerico, setMenuGenerico] = useState(null);
   const [campaniaQr, setCampaniaQr] = useState(null);
   const [campaniaMesas, setCampaniaMesas] = useState(null);
+  const [campaniaSolicitudes, setCampaniaSolicitudes] = useState(null);
   const [qrCampaniaDataUrl, setQrCampaniaDataUrl] = useState("");
   const [enlaceQrCopiado, setEnlaceQrCopiado] = useState(false);
 
@@ -557,6 +585,7 @@ export default function PanelCrudSeccion({
                   </div>
 
                   <div className="campania-ticket-talon">
+                    <InsigniaOrigen registro={registro} />
                     <button
                       type="button"
                       className="boton-secundario"
@@ -928,6 +957,15 @@ export default function PanelCrudSeccion({
               },
             },
             {
+              etiqueta: "Gestionar solicitudes",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaSolicitudes(objetivo);
+              },
+            },
+            {
               etiqueta: "Editar",
               icono: "editar",
               onClick: () => {
@@ -975,6 +1013,15 @@ export default function PanelCrudSeccion({
                 const objetivo = menuCampania.campania;
                 setMenuCampania(null);
                 setCampaniaMesas(objetivo);
+              },
+            },
+            {
+              etiqueta: "Gestionar solicitudes",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaSolicitudes(objetivo);
               },
             },
             {
@@ -1037,6 +1084,15 @@ export default function PanelCrudSeccion({
               },
             },
             {
+              etiqueta: "Gestionar solicitudes",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaSolicitudes(objetivo);
+              },
+            },
+            {
               etiqueta: "Editar",
               icono: "editar",
               onClick: () => {
@@ -1095,6 +1151,15 @@ export default function PanelCrudSeccion({
               },
             },
             {
+              etiqueta: "Gestionar solicitudes",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaSolicitudes(objetivo);
+              },
+            },
+            {
               etiqueta: "Editar",
               icono: "editar",
               onClick: () => {
@@ -1138,6 +1203,52 @@ export default function PanelCrudSeccion({
             onGuardar({ ...campaniaObjetivo, mesas: mesasActualizadas }, campaniaObjetivo.id);
           }}
           onCerrar={() => setCampaniaMesas(null)}
+        />
+      )}
+
+      {campaniaSolicitudes && (
+        <ModalGestionSolicitudes
+          campania={campaniaSolicitudes}
+          onAceptarSolicitud={(campaniaObjetivo, solicitud) => {
+            const usuario =
+              typeof solicitud === "string"
+                ? solicitud
+                : solicitud?.usuario || solicitud?.nombre_usuario || solicitud?.nombre || "";
+            const pendientes = (campaniaObjetivo.solicitudesPendientes || []).filter(
+              (s) => s !== solicitud
+            );
+            const invitadosPrevios = campaniaObjetivo.usuariosInvitados || [];
+            const yaInscrito = invitadosPrevios.some(
+              (u) => String(u).toLowerCase() === String(usuario).toLowerCase()
+            );
+            const nuevosInvitados =
+              usuario && !yaInscrito ? [...invitadosPrevios, usuario] : invitadosPrevios;
+            const cupoMaximo = Number(campaniaObjetivo.cupoMaximo) || 4;
+            const nuevosActuales = yaInscrito
+              ? Number(campaniaObjetivo.jugadoresActuales) || nuevosInvitados.length
+              : Math.min(cupoMaximo, (Number(campaniaObjetivo.jugadoresActuales) || 0) + 1);
+            const actualizada = {
+              ...campaniaObjetivo,
+              solicitudesPendientes: pendientes,
+              usuariosInvitados: nuevosInvitados,
+              jugadoresActuales: nuevosActuales,
+              jugadores: `${nuevosActuales}/${cupoMaximo}`,
+            };
+            setCampaniaSolicitudes(actualizada);
+            onGuardar(actualizada, campaniaObjetivo.id);
+          }}
+          onRechazarSolicitud={(campaniaObjetivo, solicitud) => {
+            const pendientes = (campaniaObjetivo.solicitudesPendientes || []).filter(
+              (s) => s !== solicitud
+            );
+            const actualizada = {
+              ...campaniaObjetivo,
+              solicitudesPendientes: pendientes,
+            };
+            setCampaniaSolicitudes(actualizada);
+            onGuardar(actualizada, campaniaObjetivo.id);
+          }}
+          onCerrar={() => setCampaniaSolicitudes(null)}
         />
       )}
 
@@ -1231,6 +1342,15 @@ export default function PanelCrudSeccion({
                 const objetivo = menuCampania.campania;
                 setMenuCampania(null);
                 setCampaniaMesas(objetivo);
+              },
+            },
+            {
+              etiqueta: "Gestionar solicitudes",
+              icono: "editar",
+              onClick: () => {
+                const objetivo = menuCampania.campania;
+                setMenuCampania(null);
+                setCampaniaSolicitudes(objetivo);
               },
             },
             {

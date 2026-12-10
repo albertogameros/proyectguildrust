@@ -8,7 +8,7 @@ import DioramaTaberna3D, {
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
 import { solicitarApi } from "../api";
 import ImagenProyecto from "../componentes/ImagenProyecto";
-import PanelCrudSeccion from "./PanelCrudSeccion";
+import PanelCrudSeccion, { InsigniaOrigen } from "./PanelCrudSeccion";
 import SeccionTerminologia from "./SeccionTerminologia";
 import PaginaPerfilUsuario from "./PaginaPerfilUsuario";
 import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
@@ -62,6 +62,53 @@ function TextoExpandiblePergamino({ texto, claseTexto = "", esHtml = false }) {
         >
           {expandido ? "ver menos" : "ver mas..."}
         </button>
+      )}
+      {modalElegirMesaIniciar && (
+        <div
+          className="modal-fondo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalElegirMesaIniciar(null);
+          }}
+        >
+          <div className="modal-tarjeta modal-elegir-mesa" role="dialog" aria-modal="true">
+            <header className="modal-gestion-mesas-cabecera">
+              <div>
+                <h3>Elegir mesa para iniciar</h3>
+                <small>{modalElegirMesaIniciar.nombre}</small>
+              </div>
+              <button
+                type="button"
+                className="boton-cerrar-modal"
+                onClick={() => setModalElegirMesaIniciar(null)}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </header>
+            <div className="gestion-solicitudes-cuerpo">
+              <ul className="gestion-solicitudes-lista">
+                {(modalElegirMesaIniciar.mesas || []).map((mesa) => (
+                  <li key={mesa.id} className="gestion-solicitud-item">
+                    <div className="gestion-solicitud-info">
+                      <strong>Mesa #{mesa.numeroMesa}</strong>
+                      <small>
+                        Estatus: {mesa.estatus} · Sesión #{mesa.sesionActual} ·{" "}
+                        {(mesa.jugadores || []).length} jugador(es)
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="boton-primario"
+                      onClick={() => confirmarIniciarMesa(modalElegirMesaIniciar, mesa)}
+                    >
+                      Iniciar esta mesa
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -708,16 +755,51 @@ export default function VistaLobby({
     { id: "efectosSonidos", etiqueta: "Libreria de Efectos y sonidos" },
   ];
 
-  function iniciarPartidaCampania(campania) {
-    if (!esDm || !perteneceAlUsuario(campania, perfil, "dmId", "dm")) return;
-    const actualizada = { ...campania, estado: "INICIADA" };
+  function esDmDeCampania(campania) {
+    if (!campania || !perfil) return false;
+    return (
+      perteneceAlUsuario(campania, perfil, "dmId", "dm") ||
+      (campania.dmId !== undefined && campania.dmId === perfil.id) ||
+      (campania.dm &&
+        perfil.nombre_usuario &&
+        String(campania.dm).toLowerCase() === String(perfil.nombre_usuario).toLowerCase())
+    );
+  }
+
+  function estaEnPeriodoInscripcion(campania) {
+    if (!campania || campania.privacidad === "privada") return false;
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (campania.fechaInicioInscripcion && hoy < campania.fechaInicioInscripcion) return false;
+    if (campania.fechaFinInscripcion && hoy > campania.fechaFinInscripcion) return false;
+    return true;
+  }
+
+  const [modalElegirMesaIniciar, setModalElegirMesaIniciar] = useState(null);
+
+  function confirmarIniciarMesa(campania, mesaElegida) {
+    const actualizada = {
+      ...campania,
+      estado: "INICIADA",
+      mesaActivaId: mesaElegida?.id || null,
+      mesaActiva: mesaElegida || null,
+    };
     setDatos((anterior) => ({
       ...anterior,
       campanias: anterior.campanias.map((c) =>
         c.id === campania.id ? actualizada : c
       ),
     }));
+    setModalElegirMesaIniciar(null);
     setSesionActivaCampania(actualizada);
+  }
+
+  function iniciarPartidaCampania(campania) {
+    if (!esDmDeCampania(campania)) return;
+    if (Array.isArray(campania.mesas) && campania.mesas.length > 0) {
+      setModalElegirMesaIniciar(campania);
+      return;
+    }
+    confirmarIniciarMesa(campania, null);
   }
 
   function finalizarSesionCampania(idCampania) {
@@ -732,17 +814,36 @@ export default function VistaLobby({
   }
 
   function solicitarEntrarCampania(campania) {
+    if (esDmDeCampania(campania)) return;
+    if (campania.privacidad === "privada") {
+      setAvisoUnion("Esta campania es privada; solo puedes unirte mediante invitacion.");
+      return;
+    }
+    if (!estaEnPeriodoInscripcion(campania)) {
+      setAvisoUnion("La campania se encuentra fuera del periodo de inscripcion.");
+      return;
+    }
     setDatos((anterior) => ({
       ...anterior,
       campanias: anterior.campanias.map((c) => {
         if (c.id !== campania.id) return c;
-        const inscritos = c.jugadoresInscritos || [];
-        if (inscritos.includes(perfil.nombre_usuario)) return c;
-        return { ...c, jugadoresInscritos: [...inscritos, perfil.nombre_usuario] };
+        const pendientes = c.solicitudesPendientes || [];
+        const yaSolicito = pendientes.some(
+          (s) =>
+            (typeof s === "string" ? s : s?.usuario) === perfil.nombre_usuario
+        );
+        if (yaSolicito) return c;
+        return {
+          ...c,
+          solicitudesPendientes: [
+            ...pendientes,
+            { usuario: perfil.nombre_usuario, fecha: new Date().toISOString() },
+          ],
+        };
       }),
     }));
     setAvisoUnion(
-      `Solicitud registrada para "${campania.nombre}". Podras entrar en cuanto el DM inicie la sesion.`
+      `Solicitud enviada para "${campania.nombre}". El DM la revisara y te asignara a una mesa.`
     );
   }
 
@@ -1297,26 +1398,32 @@ export default function VistaLobby({
                     )}
 
                     <div className="pergamino-acciones-camp">
-                      {esDm && perteneceAlUsuario(campania, perfil, "dmId", "dm") ? (
+                      <InsigniaOrigen registro={campania} />
+                      {perteneceAlUsuario(campania, perfil, "dmId", "dm") ||
+                      (campania.dm &&
+                        perfil?.nombre_usuario &&
+                        String(campania.dm).toLowerCase() ===
+                          String(perfil.nombre_usuario).toLowerCase()) ? (
                         <button
                           type="button"
                           className="boton-unirse-pergamino"
                           onClick={() => iniciarPartidaCampania(campania)}
                         >
-                          {campania.estado === "INICIADA"
+                          {campania.estado === "INICIADA" || campania.estado === "On air"
                             ? "Entrar a sesion (DM)"
                             : "Iniciar partida (DM)"}
                         </button>
-                      ) : (campania.jugadoresInscritos || []).includes(perfil.nombre_usuario) ? (
+                      ) : (campania.jugadoresInscritos || []).includes(perfil.nombre_usuario) ||
+                        (campania.usuariosInvitados || []).includes(perfil.nombre_usuario) ? (
                         <>
                           <button
                             type="button"
                             className="boton-unirse-pergamino"
-                            disabled={campania.estado !== "INICIADA"}
+                            disabled={campania.estado !== "INICIADA" && campania.estado !== "On air"}
                             onClick={() => setSesionActivaCampania(campania)}
                           >
-                            {campania.estado === "INICIADA"
-                              ? "Unirse a la sesion"
+                            {campania.estado === "INICIADA" || campania.estado === "On air"
+                              ? "Entrar en mision"
                               : "Esperando al DM..."}
                           </button>
                           <button
@@ -1334,9 +1441,14 @@ export default function VistaLobby({
                         <button
                           type="button"
                           className="boton-unirse-pergamino"
+                          disabled={campania.privacidad === "privada" || !estaEnPeriodoInscripcion(campania)}
                           onClick={() => solicitarEntrarCampania(campania)}
                         >
-                          Solicitar entrar
+                          {campania.privacidad === "privada"
+                            ? "Solo por invitacion"
+                            : !estaEnPeriodoInscripcion(campania)
+                              ? "Inscripcion cerrada"
+                              : "Solicitar entrar"}
                         </button>
                       )}
                     </div>
@@ -1723,7 +1835,14 @@ export default function VistaLobby({
               setRazonAbandono("");
             },
           });
-        } else {
+        } else if (
+          !(
+            perteneceAlUsuario(camp, perfil, "dmId", "dm") ||
+            (camp.dm &&
+              perfil?.nombre_usuario &&
+              String(camp.dm).toLowerCase() === String(perfil.nombre_usuario).toLowerCase())
+          )
+        ) {
           opciones.push({
             etiqueta: "Solicitar entrar",
             icono: "nuevo",
@@ -1776,6 +1895,53 @@ export default function VistaLobby({
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {modalElegirMesaIniciar && (
+        <div
+          className="modal-fondo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalElegirMesaIniciar(null);
+          }}
+        >
+          <div className="modal-tarjeta modal-elegir-mesa" role="dialog" aria-modal="true">
+            <header className="modal-gestion-mesas-cabecera">
+              <div>
+                <h3>Elegir mesa para iniciar</h3>
+                <small>{modalElegirMesaIniciar.nombre}</small>
+              </div>
+              <button
+                type="button"
+                className="boton-cerrar-modal"
+                onClick={() => setModalElegirMesaIniciar(null)}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </header>
+            <div className="gestion-solicitudes-cuerpo">
+              <ul className="gestion-solicitudes-lista">
+                {(modalElegirMesaIniciar.mesas || []).map((mesa) => (
+                  <li key={mesa.id} className="gestion-solicitud-item">
+                    <div className="gestion-solicitud-info">
+                      <strong>Mesa #{mesa.numeroMesa}</strong>
+                      <small>
+                        Estatus: {mesa.estatus} · Sesión #{mesa.sesionActual} ·{" "}
+                        {(mesa.jugadores || []).length} jugador(es)
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="boton-primario"
+                      onClick={() => confirmarIniciarMesa(modalElegirMesaIniciar, mesa)}
+                    >
+                      Iniciar esta mesa
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       )}
     </div>
