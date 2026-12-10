@@ -1,0 +1,399 @@
+/* Escena 3D de la credencial de perfil con giro horizontal de 180 grados */
+.perfil-credencial-escena {
+  perspective: 1600px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.perfil-credencial-3d {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.girada {
+    transform: rotateY(180deg);
+  }
+}
+
+.perfil-credencial-cara {
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 2px solid #8a6434;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #faf2de 0%, #f0e0ba 100%);
+  color: #2b1d10;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 248, 228, 0.7);
+  overflow: hidden;
+}
+
+.perfil-credencial-frente {
+  position: relative;
+  z-index: 2;
+}
+
+.perfil-credencial-reverso {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+/* Banda superior oficial tipo documento de identificacion */
+.credencial-banda-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: linear-gradient(90deg, #4b2d14 0%, #6d431e 55%, #4b2d14 100%);
+  border-bottom: 2px solid #c99742;
+  color: #fce8c0;
+}
+
+.credencial-banda-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  span {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: #e4c996;
+    letter-spacing: 0.05em;
+  }
+}
+
+.credencial-folio {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(24, 13, 5, 0.55);
+  border: 1px solid rgba(245, 211, 140, 0.45);
+  color: #f8dfa3;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+
+/* Cuerpo interno de la credencial (Frente: foto + datos) */
+.credencial-cuerpo-frente {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px 22px 24px;
+  align-items: start;
+}
+
+.credencial-columna-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(138, 100, 52, 0.1);
+  border: 1px solid rgba(138, 100, 52, 0.35);
+  border-radius: 10px;
+}
+
+.credencial-foto-etiqueta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5c4020;
+}
+
+.credencial-foto-marco {
+  width: 148px;
+  height: 148px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 3px solid #8a6434;
+  background: #e5d2ab;
+  box-shadow: 0 6px 14px rgba(56, 34, 12, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.credencial-foto-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.credencial-foto-iniciales {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: #6b471d;
+}
+
+.credencial-recortador-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.credencial-sello-miembro {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: #6b4e2b;
+  text-align: center;
+  border-top: 1px dashed rgba(138, 100, 52, 0.35);
+  padding-top: 8px;
+  width: 100%;
+}
+
+.credencial-columna-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Ajustes para textos e inputs sobre el fondo papiro de la credencial */
+.perfil-credencial-cara {
+  .perfil-resumen-rol {
+    background: rgba(138, 100, 52, 0.12);
+    border: 1px solid rgba(138, 100, 52, 0.32);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #2b1d10;
+  }
+
+  .crud-campo label {
+    color: #3a2614;
+    font-weight: 700;
+  }
+
+  .crud-campo input,
+  .crud-campo textarea {
+    background: #fdf9ee;
+    border: 1px solid rgba(138, 100, 52, 0.48);
+    color: #2b1d10;
+
+    &::placeholder {
+      color: #8c7455;
+    }
+
+    &:focus {
+      border-color: #7c5220;
+      box-shadow: 0 0 0 2px rgba(138, 100, 52, 0.2);
+    }
+  }
+
+  .boton-secundario {
+    background: rgba(138, 100, 52, 0.14);
+    border: 1px solid rgba(138, 100, 52, 0.48);
+    color: #3a2614;
+
+    &:hover:not(:disabled) {
+      background: rgba(138, 100, 52, 0.26);
+    }
+  }
+
+  .perfil-sync-tarjeta {
+    background: rgba(255, 250, 236, 0.78);
+    border: 1px solid rgba(138, 100, 52, 0.35);
+    color: #2b1d10;
+
+    span,
+    small {
+      color: #5c452b;
+    }
+  }
+
+  .perfil-sync-tabla {
+    background: rgba(255, 250, 236, 0.72);
+    color: #2b1d10;
+
+    th {
+      background: rgba(138, 100, 52, 0.18);
+      color: #2b1d10;
+    }
+
+    td,
+    th {
+      border-color: rgba(138, 100, 52, 0.24);
+    }
+  }
+}
+
+.credencial-cuerpo-reverso {
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .credencial-cuerpo-frente {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Boton fusionado de foto de perfil con etiqueta inferior */
+.credencial-foto-boton {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #6b471d;
+    box-shadow: 0 10px 20px rgba(56, 34, 12, 0.28);
+
+    .credencial-foto-overlay {
+      background: rgba(34, 21, 10, 0.92);
+    }
+  }
+}
+
+.credencial-foto-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px 8px;
+  background: rgba(34, 21, 10, 0.78);
+  color: #fce8c0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: center;
+  transition: background 0.14s ease;
+}
+
+/* Modal de recorte de foto de perfil (estilo papiro) */
+.modal-recorte-perfil-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(8, 6, 4, 0.74);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-recorte-perfil-panel {
+  width: min(420px, 94vw);
+  background: linear-gradient(180deg, #f8efd9 0%, #f1e2be 100%);
+  border: 2px solid #8a6434;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  color: #2b1d10;
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.modal-recorte-perfil-cabecera {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(122, 88, 43, 0.28);
+
+  h4 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.08rem;
+    color: #2b1d10;
+  }
+}
+
+.modal-recorte-perfil-cerrar {
+  background: rgba(138, 100, 52, 0.14);
+  border: 1px solid rgba(138, 100, 52, 0.45);
+  color: #3a2614;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+
+  &:hover:not(:disabled) {
+    background: rgba(138, 100, 52, 0.26);
+  }
+}
+
+.modal-recorte-perfil-ayuda {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #5c452b;
+  text-align: center;
+}
+
+.modal-recorte-perfil-visor {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 3px solid #8a6434;
+  background: #23180f;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+}
+
+.modal-recorte-perfil-zoom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3a2614;
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #8a6434;
+  }
+}
+
+.modal-recorte-perfil-acciones {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(122, 88, 43, 0.22);
+
+  .boton-secundario {
+    background: rgba(138, 100, 52, 0.14);
+    border: 1px solid rgba(138, 100, 52, 0.48);
+    color: #3a2614;
+  }
+}

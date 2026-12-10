@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { solicitarApi } from "../api";
+import ImagenProyecto, { guardarImagenProyecto } from "../componentes/imagenproyecto";
+import "./paginaPerfilUsuario.scss";
 
 const COLECCIONES = [
   { clave: "campanias", etiqueta: "Campanias" },
@@ -49,6 +52,7 @@ export default function PaginaPerfilUsuario({
   colaPendiente,
   onActualizarPerfil,
   onSolicitarSerDm,
+  onDejarDeSerDm,
   onSincronizarBidireccional,
   onImportarDatos,
   onVolverLobby,
@@ -58,6 +62,15 @@ export default function PaginaPerfilUsuario({
   // Estado del formulario "Mi informacion"
   const [nombreUsuario, setNombreUsuario] = useState(perfil?.nombre_usuario || "");
   const [email, setEmail] = useState(perfil?.email || "");
+  const [fotoPerfil, setFotoPerfil] = useState(perfil?.fotoPerfil || perfil?.retrato || "");
+  const [imagenCrudaRecorte, setImagenCrudaRecorte] = useState(null);
+  const [zoomRecorte, setZoomRecorte] = useState(1);
+  const [desplazamientoRecorte, setDesplazamientoRecorte] = useState({ x: 0, y: 0 });
+  const [tamanoImagenRecorte, setTamanoImagenRecorte] = useState(null);
+  const [guardandoFoto, setGuardandoFoto] = useState(false);
+  const inputFotoRef = useRef(null);
+  const imgRecorteRef = useRef(null);
+  const inicioArrastreFotoRef = useRef(null);
   const [biografia, setBiografia] = useState(perfil?.biografia || "");
   const [nuevaContrasena, setNuevaContrasena] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
@@ -157,6 +170,84 @@ export default function PaginaPerfilUsuario({
   const totalSoloLocal = resumenColecciones.reduce((acc, item) => acc + item.soloLocal, 0);
   const totalSoloMysql = resumenColecciones.reduce((acc, item) => acc + item.soloMysql, 0);
 
+  function manejarSeleccionFoto(evento) {
+    const archivo = evento.target.files?.[0];
+    evento.target.value = "";
+    if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = () => {
+      if (typeof lector.result === "string") {
+        setImagenCrudaRecorte(lector.result);
+        setZoomRecorte(1);
+        setDesplazamientoRecorte({ x: 0, y: 0 });
+        setTamanoImagenRecorte(null);
+      }
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  function iniciarArrastreFoto(evento) {
+    evento.currentTarget.setPointerCapture(evento.pointerId);
+    inicioArrastreFotoRef.current = {
+      mouseX: evento.clientX,
+      mouseY: evento.clientY,
+      x: desplazamientoRecorte.x,
+      y: desplazamientoRecorte.y,
+    };
+  }
+
+  function moverArrastreFoto(evento) {
+    if (!inicioArrastreFotoRef.current) return;
+    setDesplazamientoRecorte({
+      x: inicioArrastreFotoRef.current.x + (evento.clientX - inicioArrastreFotoRef.current.mouseX),
+      y: inicioArrastreFotoRef.current.y + (evento.clientY - inicioArrastreFotoRef.current.mouseY),
+    });
+  }
+
+  function finalizarArrastreFoto() {
+    inicioArrastreFotoRef.current = null;
+  }
+
+  async function aplicarRecorteFoto() {
+    const img = imgRecorteRef.current;
+    if (!img || !img.naturalWidth || !tamanoImagenRecorte) return;
+    const TAMANO_VISOR = 240;
+    const TAMANO_SALIDA = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = TAMANO_SALIDA;
+    canvas.height = TAMANO_SALIDA;
+    const ctx = canvas.getContext("2d");
+
+    const anchoDibujo = tamanoImagenRecorte.ancho * zoomRecorte;
+    const altoDibujo = tamanoImagenRecorte.alto * zoomRecorte;
+    const factorSalida = TAMANO_SALIDA / TAMANO_VISOR;
+    const dx = (TAMANO_VISOR - anchoDibujo) / 2 + desplazamientoRecorte.x;
+    const dy = (TAMANO_VISOR - altoDibujo) / 2 + desplazamientoRecorte.y;
+
+    ctx.clearRect(0, 0, TAMANO_SALIDA, TAMANO_SALIDA);
+    ctx.drawImage(
+      img,
+      dx * factorSalida,
+      dy * factorSalida,
+      anchoDibujo * factorSalida,
+      altoDibujo * factorSalida,
+    );
+
+    const dataUrl = canvas.toDataURL("image/png");
+    setGuardandoFoto(true);
+    try {
+      const ruta = await guardarImagenProyecto(dataUrl);
+      setFotoPerfil(ruta);
+      await onActualizarPerfil({ fotoPerfil: ruta });
+      setMensajeInfo("Foto de perfil actualizada.");
+      setImagenCrudaRecorte(null);
+    } catch (error) {
+      setErrorInfo(`No se pudo guardar la foto de perfil: ${error.message || error}`);
+    } finally {
+      setGuardandoFoto(false);
+    }
+  }
+
   async function manejarGuardarPerfil(evento) {
     evento.preventDefault();
     setMensajeInfo("");
@@ -188,6 +279,7 @@ export default function PaginaPerfilUsuario({
         nombre_usuario: nombreLimpio,
         email: emailLimpio,
         biografia: biografia.trim(),
+        fotoPerfil,
         ...(nuevaContrasena ? { nuevaContrasena } : {}),
       });
       setNuevaContrasena("");
@@ -323,9 +415,58 @@ export default function PaginaPerfilUsuario({
         </button>
       </div>
 
-      {pestana === "info" ? (
-        <div className="perfil-panel">
-          <div className="perfil-resumen-rol">
+      <div className="perfil-credencial-escena">
+        <div className={`perfil-credencial-3d ${pestana === "sync" ? "girada" : ""}`}>
+          {/* CARA FRONTAL: Documento de identificacion / Mi informacion */}
+          <div className="perfil-credencial-cara perfil-credencial-frente">
+            <div className="credencial-banda-superior">
+              <div className="credencial-banda-titulo">
+                <span>CREDENCIAL DEL GREMIO · IDENTIFICACION OFICIAL</span>
+                <small>Registro de aventurero y permisos de mesa</small>
+              </div>
+              <span className="credencial-folio">
+                ID #{String(perfil?.id ?? "0001").padStart(4, "0")}
+              </span>
+            </div>
+
+            <div className="credencial-cuerpo-frente">
+              <aside className="credencial-columna-foto">
+                <span className="credencial-foto-etiqueta">Foto de perfil</span>
+                <button
+                  type="button"
+                  className="credencial-foto-marco credencial-foto-boton"
+                  onClick={() => inputFotoRef.current?.click()}
+                  title="Haz clic para subir y recortar tu foto de perfil"
+                >
+                  {fotoPerfil ? (
+                    <ImagenProyecto
+                      src={fotoPerfil}
+                      alt={`Foto de perfil de ${nombreUsuario || perfil?.nombre_usuario || "usuario"}`}
+                      className="credencial-foto-img"
+                    />
+                  ) : (
+                    <span className="credencial-foto-iniciales" aria-hidden="true">
+                      {(nombreUsuario || perfil?.nombre_usuario || "AV").slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="credencial-foto-overlay">Elegir retrato</span>
+                </button>
+
+                <input
+                  ref={inputFotoRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  style={{ display: "none" }}
+                  onChange={manejarSeleccionFoto}
+                />
+
+                <div className="credencial-sello-miembro">
+                  {esDm ? "Acreditado como DM y Jugador" : "Acreditado como Jugador"}
+                </div>
+              </aside>
+
+              <div className="credencial-columna-datos">
+                <div className="perfil-resumen-rol">
             <div>
               <strong>Rol actual:</strong>{" "}
               <span className={`insignia-rol ${esDm ? "rol-dm" : "rol-jugador"}`}>
@@ -344,6 +485,21 @@ export default function PaginaPerfilUsuario({
                 Solicitar ser DM
               </button>
             )}
+            {esDm && typeof onDejarDeSerDm === "function" && (
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={async () => {
+                  await onDejarDeSerDm();
+                  setMensajeInfo(
+                    "Has dejado el perfil de DM. Tus campanias, mesas y recursos se conservaron deshabilitados."
+                  );
+                }}
+                title="Desactiva tu perfil de DM sin eliminar tus campanias ni mesas"
+              >
+                Dejar de ser DM
+              </button>
+            )}
           </div>
 
           <form className="perfil-formulario" onSubmit={manejarGuardarPerfil}>
@@ -360,7 +516,7 @@ export default function PaginaPerfilUsuario({
                   required
                 />
               </div>
-
+            
               <div className="crud-campo">
                 <label htmlFor="perfil-email">Correo electronico</label>
                 <input
@@ -371,7 +527,7 @@ export default function PaginaPerfilUsuario({
                   required
                 />
               </div>
-
+              <br />
               <div className="crud-campo">
                 <label htmlFor="perfil-pass">Nueva contrasena (opcional)</label>
                 <input
@@ -424,11 +580,25 @@ export default function PaginaPerfilUsuario({
                 Guardar cambios del perfil
               </button>
             </div>
-          </form>
-        </div>
-      ) : (
-        <div className="perfil-panel">
-          <div className="perfil-sync-resumen">
+                </form>
+              </div>
+            </div>
+          </div>
+
+          {/* CARA POSTERIOR (giro 180°): Datos sincronizados */}
+          <div className="perfil-credencial-cara perfil-credencial-reverso">
+            <div className="credencial-banda-superior">
+              <div className="credencial-banda-titulo">
+                <span>DATOS SINCRONIZADOS · ARCHIVO DEL GREMIO</span>
+                <small>Respaldo local, MySQL y exportacion de registros</small>
+              </div>
+              <span className="credencial-folio">
+                {enLinea ? "EN LINEA" : "OFFLINE"}
+              </span>
+            </div>
+
+            <div className="credencial-cuerpo-reverso">
+              <div className="perfil-sync-resumen">
             <article className="perfil-sync-tarjeta">
               <span>Pendientes de subir (Local &rarr; MySQL)</span>
               <strong>{totalSoloLocal}</strong>
@@ -530,8 +700,110 @@ export default function PaginaPerfilUsuario({
               onChange={manejarImportarArchivo}
             />
           </div>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* Modal de recorte de foto de perfil */}
+      {imagenCrudaRecorte &&
+        createPortal(
+          <div
+            className="modal-recorte-perfil-fondo"
+            onClick={() => !guardandoFoto && setImagenCrudaRecorte(null)}
+          >
+            <div
+              className="modal-recorte-perfil-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Recortar foto de perfil"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <header className="modal-recorte-perfil-cabecera">
+                <h4>Recortar foto de perfil</h4>
+                <button
+                  type="button"
+                  className="modal-recorte-perfil-cerrar"
+                  onClick={() => setImagenCrudaRecorte(null)}
+                  disabled={guardandoFoto}
+                  aria-label="Cerrar recorte"
+                >
+                  ✕
+                </button>
+              </header>
+
+              <p className="modal-recorte-perfil-ayuda">
+                Arrastra la imagen y ajusta el zoom para encuadrar tu retrato (1:1).
+              </p>
+
+              <div
+                className="modal-recorte-perfil-visor"
+                onPointerDown={iniciarArrastreFoto}
+                onPointerMove={moverArrastreFoto}
+                onPointerUp={finalizarArrastreFoto}
+                onPointerCancel={finalizarArrastreFoto}
+              >
+                <img
+                  ref={imgRecorteRef}
+                  src={imagenCrudaRecorte}
+                  alt="Vista previa de recorte"
+                  draggable={false}
+                  onLoad={(e) => {
+                    const el = e.currentTarget;
+                    const visor = 240;
+                    const escala = Math.max(visor / el.naturalWidth, visor / el.naturalHeight);
+                    setTamanoImagenRecorte({
+                      ancho: el.naturalWidth * escala,
+                      alto: el.naturalHeight * escala,
+                    });
+                  }}
+                  style={
+                    tamanoImagenRecorte
+                      ? {
+                          width: `${tamanoImagenRecorte.ancho * zoomRecorte}px`,
+                          height: `${tamanoImagenRecorte.alto * zoomRecorte}px`,
+                          left: `${(240 - tamanoImagenRecorte.ancho * zoomRecorte) / 2 + desplazamientoRecorte.x}px`,
+                          top: `${(240 - tamanoImagenRecorte.alto * zoomRecorte) / 2 + desplazamientoRecorte.y}px`,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+
+              <label className="modal-recorte-perfil-zoom">
+                <span>Zoom ({Math.round(zoomRecorte * 100)}%)</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.05}
+                  value={zoomRecorte}
+                  onChange={(e) => setZoomRecorte(Number(e.target.value))}
+                />
+              </label>
+
+              <div className="modal-recorte-perfil-acciones">
+                <button
+                  type="button"
+                  className="boton-secundario"
+                  onClick={() => setImagenCrudaRecorte(null)}
+                  disabled={guardandoFoto}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="boton-dorado"
+                  onClick={aplicarRecorteFoto}
+                  disabled={guardandoFoto}
+                >
+                  {guardandoFoto ? "Guardando..." : "Guardar recorte"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

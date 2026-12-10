@@ -1,0 +1,405 @@
+.modal-solicitudes-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(8, 6, 4, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-solicitudes-contenedor {
+  width: min(1020px, 95vw);
+  max-height: 88vh;
+  background: linear-gradient(180deg, #f8efd9 0%, #f1e2be 100%);
+  border: 2px solid #8a6434;
+  border-radius: 10px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #2b1d10;
+}
+
+.modal-solicitudes-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(122, 88, 43, 0.28);
+  background: linear-gradient(180deg, #f3e4c3 0%, #ead5a7 100%);
+  flex-shrink: 0;
+}
+
+.modal-solicitudes-titulo-bloque {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.2rem;
+    color: #2b1d10;
+  }
+}
+
+.modal-solicitudes-subtitulo {
+  font-size: 0.9rem;
+  color: #5c452b;
+  font-weight: 600;
+}
+
+.modal-solicitudes-cerrar {
+  background: rgba(138, 100, 52, 0.12);
+  border: 1px solid rgba(138, 100, 52, 0.45);
+  color: #3a2614;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: rgba(138, 100, 52, 0.25);
+  }
+}
+
+.modal-solicitudes-barra-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 0.84rem;
+  color: #5c452b;
+  border-bottom: 1px solid rgba(122, 88, 43, 0.2);
+  background: rgba(255, 250, 236, 0.45);
+  flex-shrink: 0;
+}
+
+.modal-solicitudes-contador {
+  background: rgba(138, 100, 52, 0.16);
+  border: 1px solid rgba(138, 100, 52, 0.42);
+  color: #4a3016;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.modal-solicitudes-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 24px;
+}
+
+.modal-solicitudes-vacio {
+  text-align: center;
+  padding: 48px 16px;
+  color: #6b5336;
+  font-size: 0.92rem;
+  border: 1px dashed rgba(122, 88, 43, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 250, 236, 0.45);
+}
+
+.solicitudes-cartas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
+/* Carta de identificacion del jugador */
+.carta-identificacion {
+  position: relative;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e6c8 100%);
+  border: 2px solid #9c7440;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(68, 44, 18, 0.16);
+  display: flex;
+  flex-direction: column;
+  cursor: context-menu;
+  user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(68, 44, 18, 0.24);
+    border-color: #7c5220;
+  }
+
+  &.estado-aceptada {
+    border-color: #2e7d32;
+  }
+
+  &.estado-rechazada {
+    border-color: #b71c1c;
+    opacity: 0.92;
+  }
+}
+
+.carta-id-banda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  background: linear-gradient(90deg, #5c3a1b 0%, #7c5128 100%);
+  color: #fce8c0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.carta-id-fecha {
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.carta-id-contenido {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  align-items: center;
+}
+
+.carta-id-foto-marco {
+  width: 68px;
+  height: 78px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid rgba(138, 100, 52, 0.55);
+  background: #e5d2ab;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carta-id-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carta-id-foto-vacia {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #6b471d;
+}
+
+.carta-id-datos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.carta-id-campo {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  small {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7a5c38;
+    font-weight: 700;
+  }
+
+  strong {
+    font-size: 0.94rem;
+    color: #2b1d10;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    font-size: 0.82rem;
+    color: #4a3520;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.carta-id-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-top: 1px solid rgba(138, 100, 52, 0.22);
+  background: rgba(138, 100, 52, 0.08);
+  font-size: 0.76rem;
+  color: #5c452b;
+}
+
+.carta-id-pista {
+  font-size: 0.72rem;
+  color: #7a5c38;
+  font-style: italic;
+}
+
+/* Div de marca / sello arriba de la solicitud */
+.solicitud-marca {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 3px double currentColor;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+
+  &.sello-verde {
+    color: #1b6b22;
+    background: rgba(232, 248, 233, 0.94);
+  }
+
+  &.sello-rojo {
+    color: #a81c1c;
+    background: rgba(253, 236, 236, 0.94);
+  }
+
+  &.sello-animar {
+    animation: selloImpacto 0.48s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+  }
+}
+
+.solicitud-marca-icono {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+@keyframes selloImpacto {
+  0% {
+    opacity: 0;
+    transform: scale(2.3) rotate(-22deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-6deg);
+  }
+  78% {
+    transform: scale(1.06) rotate(-9deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+/* Menu contextual radial (2 opciones: check verde aceptar / tacha roja rechazar) */
+.menu-radial-solicitud {
+  position: fixed;
+  z-index: 1300;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.menu-radial-centro {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f8efd9;
+  border: 2px solid #8a6434;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.menu-radial-opcion {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid #fff8ea;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease;
+
+  &.opcion-aceptar {
+    left: -74px;
+    top: -29px;
+    background: radial-gradient(circle at 35% 30%, #43a047 0%, #1b5e20 100%);
+    animation: radialIzquierda 0.18s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+  }
+
+  &.opcion-rechazar {
+    left: 16px;
+    top: -29px;
+    background: radial-gradient(circle at 35% 30%, #e53935 0%, #9b1414 100%);
+    animation: radialDerecha 0.18s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+  }
+
+  &:hover {
+    transform: scale(1.12);
+    filter: brightness(1.08);
+  }
+}
+
+.menu-radial-simbolo {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.menu-radial-etiqueta {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@keyframes radialIzquierda {
+  0% {
+    opacity: 0;
+    transform: translate(32px, 0) scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes radialDerecha {
+  0% {
+    opacity: 0;
+    transform: translate(-32px, 0) scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}

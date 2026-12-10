@@ -1,0 +1,628 @@
+.modal-mesas-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(8, 6, 4, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-mesas-contenedor {
+  width: min(1320px, 96vw);
+  height: min(860px, 92vh);
+  background: linear-gradient(180deg, #f8efd9 0%, #f1e2be 100%);
+  border: 2px solid #8a6434;
+  border-radius: 10px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #2b1d10;
+}
+
+.modal-mesas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(122, 88, 43, 0.28);
+  background: linear-gradient(180deg, #f3e4c3 0%, #ead5a7 100%);
+  flex-shrink: 0;
+}
+
+.modal-mesas-titulo-bloque {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.2rem;
+    color: #2b1d10;
+    letter-spacing: 0.02em;
+  }
+}
+
+.modal-mesas-subtitulo {
+  font-size: 0.9rem;
+  color: #5c452b;
+  font-weight: 600;
+}
+
+.modal-mesas-cerrar {
+  background: rgba(138, 100, 52, 0.12);
+  border: 1px solid rgba(138, 100, 52, 0.45);
+  color: #3a2614;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: rgba(138, 100, 52, 0.25);
+    border-color: #6b471d;
+  }
+}
+
+/* Cuerpo principal: 12 columnas (3/12 izquierda + 9/12 derecha) */
+.modal-mesas-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+/* Panel izquierdo: 3/12 ancho, 100% alto */
+.panel-fichas-jugador {
+  grid-column: span 3;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(122, 88, 43, 0.28);
+  background: linear-gradient(180deg, #f5e8ca 0%, #ebd7ad 100%);
+  padding: 14px;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+
+  &.arrastre-activo {
+    background: #efe0b8;
+    box-shadow: inset 0 0 0 2px #8a6434;
+  }
+}
+
+.panel-fichas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+
+  h4 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1rem;
+    color: #2b1d10;
+  }
+}
+
+.panel-contador {
+  background: rgba(138, 100, 52, 0.16);
+  border: 1px solid rgba(138, 100, 52, 0.42);
+  color: #4a3016;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.panel-fichas-ayuda {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: #5c452b;
+}
+
+.panel-fichas-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.panel-fichas-vacio {
+  font-size: 0.84rem;
+  color: #6b5336;
+  text-align: center;
+  padding: 24px 10px;
+  border: 1px dashed rgba(122, 88, 43, 0.4);
+  border-radius: 8px;
+  background: rgba(255, 250, 236, 0.45);
+}
+
+.ficha-jugador-tarjeta {
+  background: linear-gradient(180deg, #fdf8ea 0%, #f3e4c2 100%);
+  border: 1px solid rgba(138, 100, 52, 0.45);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+  user-select: none;
+  box-shadow: 0 2px 6px rgba(68, 44, 18, 0.12);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+
+  &:hover {
+    border-color: #7c5220;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(68, 44, 18, 0.22);
+  }
+
+  &.arrastrando {
+    opacity: 0.55;
+    cursor: grabbing;
+  }
+}
+
+.ficha-jugador-nombre {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #2b1d10;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ficha-jugador-imagen-marco {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(138, 100, 52, 0.5);
+  background: #e6d4ae;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ficha-jugador-imagen {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.ficha-jugador-imagen-vacia {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at center, rgba(138, 100, 52, 0.12), rgba(180, 148, 98, 0.22));
+}
+
+.ficha-jugador-personaje {
+  font-size: 0.8rem;
+  color: #5c452b;
+  font-weight: 600;
+  min-height: 1.1em;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Columna derecha: 9/12 ancho, dividida en 70% Mesas + 30% Edicion */
+.panel-derecho-mesas {
+  grid-column: span 9;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Panel de mesas: 70% de altura, scrolleable */
+.panel-mesas-zona {
+  height: 70%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(122, 88, 43, 0.28);
+  background: radial-gradient(circle at top center, #fbf3df 0%, #f1e1bc 100%);
+}
+
+.panel-mesas-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.panel-mesas-barra-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h4 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1rem;
+    color: #2b1d10;
+  }
+}
+
+.btn-crear-mesa {
+  background: linear-gradient(180deg, #9a6b2f 0%, #744c1c 100%);
+  border: 1px solid #5c3a12;
+  color: #fff8ea;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+
+  &:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+}
+
+.panel-mesas-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+  align-content: start;
+  padding: 4px 6px 8px 2px;
+}
+
+.panel-mesas-vacio {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 16px;
+  color: #5c452b;
+  border: 1px dashed rgba(122, 88, 43, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 250, 236, 0.48);
+}
+
+/* Contenedor de mesa rectangular con diseno de madera */
+.mesa-madera {
+  position: relative;
+  min-height: 170px;
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Textura de tablones de madera */
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 224, 178, 0.06) 0px,
+      rgba(255, 224, 178, 0.06) 2px,
+      transparent 2px,
+      transparent 26px
+    ),
+    linear-gradient(135deg, #7a4b2a 0%, #5e371d 48%, #472814 100%);
+  border: 3px solid #351d0e;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 215, 160, 0.2),
+    inset 0 -4px 10px rgba(20, 9, 3, 0.45),
+    0 6px 16px rgba(56, 34, 12, 0.28);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #c5913e;
+  }
+
+  &.seleccionada {
+    border-color: #d99b26;
+    box-shadow:
+      inset 0 2px 8px rgba(255, 222, 150, 0.24),
+      0 0 0 3px rgba(217, 155, 38, 0.42),
+      0 10px 20px rgba(56, 34, 12, 0.35);
+  }
+
+  &.arrastre-sobre {
+    border-color: #4caf50;
+    box-shadow:
+      inset 0 0 18px rgba(126, 224, 129, 0.28),
+      0 0 0 3px rgba(76, 175, 80, 0.5);
+  }
+}
+
+.mesa-madera-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 224, 178, 0.22);
+}
+
+.mesa-madera-titulo {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #fce8c0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.mesa-madera-sesion {
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(24, 13, 6, 0.58);
+  border: 1px solid rgba(245, 211, 140, 0.35);
+  color: #f8dfa3;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.mesa-madera-jugadores {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  align-content: flex-start;
+}
+
+.mesa-madera-placeholder {
+  width: 100%;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(250, 232, 200, 0.72);
+  padding: 20px 8px;
+  border: 1px dashed rgba(250, 232, 200, 0.32);
+  border-radius: 6px;
+}
+
+.mesa-jugador-ficha {
+  position: relative;
+  width: 88px;
+  background: linear-gradient(180deg, #fdf7e8 0%, #f0dfb9 100%);
+  border: 1px solid #8a6434;
+  border-radius: 7px;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: grab;
+  user-select: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+
+  &:hover {
+    border-color: #f5d38c;
+  }
+}
+
+.mesa-jugador-quitar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(155, 36, 36, 0.88);
+  color: #fff;
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.88;
+
+  &:hover {
+    opacity: 1;
+    background: #b92c2c;
+  }
+}
+
+.mesa-jugador-nombre {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2b1d10;
+  width: 100%;
+  text-align: center;
+  padding-right: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mesa-jugador-imagen-marco {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(138, 100, 52, 0.5);
+  background: #e3cfa4;
+}
+
+.mesa-jugador-imagen {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.mesa-jugador-imagen-vacia {
+  width: 100%;
+  height: 100%;
+  background: rgba(138, 100, 52, 0.16);
+}
+
+.mesa-jugador-personaje {
+  font-size: 0.68rem;
+  color: #5c452b;
+  font-weight: 600;
+  width: 100%;
+  min-height: 1em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mesa-madera-nota-preview {
+  font-size: 0.76rem;
+  color: #f7e6c4;
+  background: rgba(20, 11, 5, 0.52);
+  border-radius: 5px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Panel de edicion: 30% de altura */
+.panel-edicion-mesa {
+  height: 30%;
+  min-height: 0;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, #f3e4c2 0%, #ead6ab 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.panel-edicion-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h4 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.96rem;
+    color: #2b1d10;
+  }
+}
+
+.panel-edicion-aviso {
+  font-size: 0.8rem;
+  color: #236b27;
+  font-weight: 700;
+}
+
+.panel-edicion-formulario {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panel-edicion-campos {
+  display: grid;
+  grid-template-columns: 150px 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #3a2614;
+
+    input,
+    textarea {
+      background: #fdf9ee;
+      border: 1px solid rgba(138, 100, 52, 0.5);
+      border-radius: 6px;
+      color: #2b1d10;
+      padding: 7px 9px;
+      font-size: 0.86rem;
+      font-family: inherit;
+
+      &:focus {
+        outline: none;
+        border-color: #7c5220;
+        box-shadow: 0 0 0 2px rgba(138, 100, 52, 0.2);
+      }
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 54px;
+    }
+  }
+}
+
+.panel-edicion-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-guardar-mesas {
+  background: linear-gradient(180deg, #2e7d32 0%, #1f5c23 100%);
+  border: 1px solid #1b4d1e;
+  color: #f3fff4;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.btn-eliminar-mesa {
+  background: rgba(165, 42, 42, 0.12);
+  border: 1px solid rgba(165, 42, 42, 0.55);
+  color: #8c1d1d;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: rgba(165, 42, 42, 0.24);
+  }
+}
+
+.panel-edicion-sin-seleccion {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #5c452b;
+  font-size: 0.86rem;
+}

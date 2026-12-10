@@ -36,6 +36,8 @@ export default function PanelCrudSeccion({
   npcsDisponibles = [],
   onGuardar,
   onEliminar,
+  onGestionarMesas,
+  onVerSolicitudes,
   onVolverLobby,
 }) {
   const crearEstadoInicial = () => {
@@ -912,6 +914,32 @@ export default function PanelCrudSeccion({
                       } else {
                         setCampaniaQr(objetivo);
                       }
+                    },
+                  },
+                ]
+              : []),
+            ...(onGestionarMesas
+              ? [
+                  {
+                    etiqueta: "Gestionar mesas",
+                    icono: "nuevo",
+                    onClick: () => {
+                      const objetivo = menuCampania.campania;
+                      setMenuCampania(null);
+                      onGestionarMesas(objetivo);
+                    },
+                  },
+                ]
+              : []),
+            ...(onVerSolicitudes
+              ? [
+                  {
+                    etiqueta: "Ver solicitudes",
+                    icono: "cuenta",
+                    onClick: () => {
+                      const objetivo = menuCampania.campania;
+                      setMenuCampania(null);
+                      onVerSolicitudes(objetivo);
                     },
                   },
                 ]

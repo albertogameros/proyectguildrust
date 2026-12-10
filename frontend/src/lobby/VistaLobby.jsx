@@ -9,6 +9,9 @@ import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
 import { solicitarApi } from "../api";
 import ImagenProyecto from "../componentes/ImagenProyecto";
 import PanelCrudSeccion from "./PanelCrudSeccion";
+import ModalGestionMesas from "./ModalGestionMesas";
+import ModalSolicitudesCampania from "./ModalSolicitudesCampania";
+import ModalElegirPersonajeSolicitud from "./ModalElegirPersonajeSolicitud";
 import SeccionTerminologia from "./SeccionTerminologia";
 import PaginaPerfilUsuario from "./PaginaPerfilUsuario";
 import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
@@ -83,11 +86,17 @@ function obtenerIdUsuarioNumerico(perfil) {
 }
 
 function perteneceAlUsuario(registro, perfil, campoId, campoNombre) {
+  if (!registro || !perfil) return false;
   const usuarioId = obtenerIdUsuarioNumerico(perfil);
-  if (registro?.[campoId] != null && usuarioId != null) {
-    return String(registro[campoId]) === String(usuarioId);
+  if (registro[campoId] != null && usuarioId != null) {
+    if (String(registro[campoId]) === String(usuarioId)) return true;
   }
-  return registro?.[campoNombre] === perfil?.nombre_usuario;
+  if (registro[campoId] != null && perfil.id != null) {
+    if (String(registro[campoId]) === String(perfil.id)) return true;
+  }
+  const nombreRegistro = String(registro[campoNombre] || "").trim().toLowerCase();
+  const nombrePerfil = String(perfil.nombre_usuario || "").trim().toLowerCase();
+  return Boolean(nombreRegistro && nombrePerfil && nombreRegistro === nombrePerfil);
 }
 
 function cargarColaSync(perfil) {
@@ -139,6 +148,7 @@ export default function VistaLobby({
   perfil,
   onActualizarPerfil,
   onSolicitarSerDm,
+  onDejarDeSerDm,
   onCerrarSesion,
   onVolverBienvenida,
 }) {
@@ -171,6 +181,9 @@ export default function VistaLobby({
   const [sesionActivaCampania, setSesionActivaCampania] = useState(null);
   const [menuNavegacion, setMenuNavegacion] = useState(null);
   const [menuCampaniaTablon, setMenuCampaniaTablon] = useState(null);
+  const [campaniaMesasAbierta, setCampaniaMesasAbierta] = useState(null);
+  const [campaniaSolicitudesAbierta, setCampaniaSolicitudesAbierta] = useState(null);
+  const [modalPersonajeSolicitud, setModalPersonajeSolicitud] = useState(null);
 
   useEffect(() => {
     function cerrarMenus() {
@@ -405,12 +418,64 @@ export default function VistaLobby({
     },
   };
 
+  const COLECCIONES_DM = ["campanias", "mapas", "npcs", "objetos", "efectosSonidos"];
+
+  function cambiarEstadoRegistrosDm(activo) {
+    setDatos((anterior) => {
+      const siguiente = { ...anterior };
+      for (const coleccion of COLECCIONES_DM) {
+        siguiente[coleccion] = (anterior[coleccion] || []).map((registro) => {
+          const esPropio =
+            coleccion === "campanias"
+              ? perteneceAlUsuario(registro, perfil, "dmId", "dm")
+              : !registro.dmId && !registro.dm
+                ? true
+                : perteneceAlUsuario(registro, perfil, "dmId", "dm");
+          if (!esPropio) return registro;
+          if (coleccion === "campanias" && Array.isArray(registro.mesas)) {
+            return {
+              ...registro,
+              activo,
+              mesas: registro.mesas.map((m) => ({ ...m, activo })),
+            };
+          }
+          return { ...registro, activo };
+        });
+      }
+      return siguiente;
+    });
+  }
+
+  async function manejarSolicitarSerDm() {
+    if (typeof onSolicitarSerDm !== "function") return;
+    await onSolicitarSerDm();
+    cambiarEstadoRegistrosDm(true);
+    setAvisoUnion("Solicitud aprobada: ahora cuentas con permisos de DM y Jugador.");
+  }
+
+  async function manejarDejarDeSerDm() {
+    if (typeof onDejarDeSerDm !== "function") return;
+    cambiarEstadoRegistrosDm(false);
+    setCampaniaMesasAbierta(null);
+    setCampaniaSolicitudesAbierta(null);
+    setMenuCampaniaTablon(null);
+    if (COLECCIONES_DM.includes(seccionActiva)) {
+      seleccionarSeccion("lobby");
+    }
+    await onDejarDeSerDm();
+    setAvisoUnion(
+      "Has dejado el perfil de DM. Tus campanias, mesas y recursos se conservaron deshabilitados (activo = false)."
+    );
+  }
+
   async function guardarRegistro(clave, formulario, editandoId) {
     const idFinal = editandoId || `${clave}-${Date.now()}`;
+    const esColeccionDm = COLECCIONES_DM.includes(clave);
     const registroFinal = {
       ...formulario,
       id: idFinal,
-      ...(clave === "campanias"
+      activo: formulario.activo !== false,
+      ...(esColeccionDm
         ? { dm: perfil.nombre_usuario, dmId: perfil.id }
         : {}),
       ...(clave === "personajes"
@@ -731,18 +796,118 @@ export default function VistaLobby({
     }));
   }
 
+  function guardarMesasCampania(idCampania, mesasActualizadas) {
+    setDatos((anterior) => ({
+      ...anterior,
+      campanias: (anterior.campanias || []).map((c) =>
+        c.id === idCampania ? { ...c, mesas: mesasActualizadas } : c,
+      ),
+    }));
+    setCampaniaMesasAbierta((actual) =>
+      actual && actual.id === idCampania ? { ...actual, mesas: mesasActualizadas } : actual,
+    );
+  }
+
+  function actualizarSolicitudesCampania(
+    idCampania,
+    solicitudesActualizadas,
+    jugadoresInscritosActualizados,
+  ) {
+    setDatos((anterior) => ({
+      ...anterior,
+      campanias: (anterior.campanias || []).map((c) =>
+        c.id === idCampania
+          ? {
+              ...c,
+              solicitudes: solicitudesActualizadas,
+              jugadoresInscritos: jugadoresInscritosActualizados,
+            }
+          : c,
+      ),
+    }));
+    setCampaniaSolicitudesAbierta((actual) =>
+      actual && actual.id === idCampania
+        ? {
+            ...actual,
+            solicitudes: solicitudesActualizadas,
+            jugadoresInscritos: jugadoresInscritosActualizados,
+          }
+        : actual,
+    );
+  }
+
+  function campaniaTienePersonajesHistoria(campania) {
+    if (!campania) return false;
+    const nombreCamp = String(campania.nombre || "").trim().toLowerCase();
+    return (datos.personajes || []).some(
+      (pj) =>
+        pj.esPersonajeHistoria === true ||
+        (Array.isArray(pj.campaniasDedicadas) &&
+          pj.campaniasDedicadas.some((c) => String(c || "").trim().toLowerCase() === nombreCamp)),
+    );
+  }
+
   function solicitarEntrarCampania(campania) {
+    setModalPersonajeSolicitud({ campania, modoEdicion: false });
+  }
+
+  function confirmarSolicitudConPersonaje(campania, personajeElegido, modoEdicion) {
+    const nombrePersonaje = personajeElegido?.nombre || "";
+    const imagenPersonaje = personajeElegido?.retrato || personajeElegido?.imagen || "";
+    const personajeId = personajeElegido?.id ?? null;
+
     setDatos((anterior) => ({
       ...anterior,
       campanias: anterior.campanias.map((c) => {
         if (c.id !== campania.id) return c;
         const inscritos = c.jugadoresInscritos || [];
-        if (inscritos.includes(perfil.nombre_usuario)) return c;
-        return { ...c, jugadoresInscritos: [...inscritos, perfil.nombre_usuario] };
+        const solicitudesPrevias = Array.isArray(c.solicitudes) ? c.solicitudes : [];
+        const indiceExistente = solicitudesPrevias.findIndex(
+          (s) => String(s?.usuario || "").toLowerCase() === perfil.nombre_usuario.toLowerCase(),
+        );
+        let nuevasSolicitudes;
+        if (indiceExistente >= 0) {
+          nuevasSolicitudes = solicitudesPrevias.map((s, idx) =>
+            idx === indiceExistente
+              ? {
+                  ...s,
+                  personajeId,
+                  personaje: nombrePersonaje,
+                  imagen: imagenPersonaje,
+                }
+              : s,
+          );
+        } else {
+          nuevasSolicitudes = [
+            ...solicitudesPrevias,
+            {
+              id: `sol-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              usuario: perfil.nombre_usuario,
+              correo: perfil.email || perfil.correo || "",
+              personajeId,
+              personaje: nombrePersonaje,
+              imagen: imagenPersonaje,
+              fecha: new Date().toISOString(),
+              estado: "PENDIENTE",
+            },
+          ];
+        }
+        return {
+          ...c,
+          jugadoresInscritos: inscritos.includes(perfil.nombre_usuario)
+            ? inscritos
+            : [...inscritos, perfil.nombre_usuario],
+          solicitudes: nuevasSolicitudes,
+        };
       }),
     }));
+    setModalPersonajeSolicitud(null);
     setAvisoUnion(
-      `Solicitud registrada para "${campania.nombre}". Podras entrar en cuanto el DM inicie la sesion.`
+      modoEdicion
+        ? `Personaje "${nombrePersonaje}" asignado a tu solicitud en "${campania.nombre}".`
+        : nombrePersonaje
+          ? `Solicitud enviada para "${campania.nombre}" con el personaje "${nombrePersonaje}".`
+          : `Solicitud registrada para "${campania.nombre}". Podras elegir personaje desde el menu contextual.`,
     );
   }
 
@@ -775,6 +940,7 @@ export default function VistaLobby({
   }
 
   const campaniasVisibles = datos.campanias.filter((campania) => {
+    if (campania.activo === false) return false;
     if (campania.privacidad !== "privada") return true;
     if (perteneceAlUsuario(campania, perfil, "dmId", "dm")) return true;
     const invitados = (campania.usuariosInvitados || []).map((u) => u.toLowerCase());
@@ -1070,20 +1236,6 @@ export default function VistaLobby({
           <span className={`insignia-rol ${esDm ? "rol-dm" : "rol-jugador"}`}>
             {esDm ? "DM / JUGADOR" : "JUGADOR"}
           </span>
-          {!esDm && typeof onSolicitarSerDm === "function" && (
-            <button
-              type="button"
-              className="boton-dorado"
-              onClick={async () => {
-                await onSolicitarSerDm();
-                setAvisoUnion(
-                  "Solicitud aprobada: ahora cuentas con permisos de DM y Jugador."
-                );
-              }}
-            >
-              Solicitar ser DM
-            </button>
-          )}
           <button
             type="button"
             className={`nav-enlace nav-usuario ${seccionActiva === "perfil" ? "nav-enlace-activo" : ""}`}
@@ -1355,7 +1507,8 @@ export default function VistaLobby({
             datosLocales={datos}
             colaPendiente={colaPendiente}
             onActualizarPerfil={onActualizarPerfil}
-            onSolicitarSerDm={onSolicitarSerDm}
+            onSolicitarSerDm={manejarSolicitarSerDm}
+            onDejarDeSerDm={manejarDejarDeSerDm}
             onSincronizarBidireccional={sincronizarAmbosSistemas}
             onImportarDatos={importarDatosRespaldo}
             onVolverLobby={() => seleccionarSeccion("lobby")}
@@ -1411,6 +1564,16 @@ export default function VistaLobby({
                 guardarRegistro(seccionActiva, formulario, editandoId)
               }
               onEliminar={(id) => eliminarRegistro(seccionActiva, id)}
+              onGestionarMesas={
+                esDm && seccionActiva === "campanias"
+                  ? (camp) => setCampaniaMesasAbierta(camp)
+                  : undefined
+              }
+              onVerSolicitudes={
+                esDm && seccionActiva === "campanias"
+                  ? (camp) => setCampaniaSolicitudesAbierta(camp)
+                  : undefined
+              }
               onVolverLobby={() => seleccionarSeccion("lobby")}
             />
           )
@@ -1696,6 +1859,22 @@ export default function VistaLobby({
             },
           });
           opciones.push({
+            etiqueta: "Gestionar mesas",
+            icono: "nuevo",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              setCampaniaMesasAbierta(camp);
+            },
+          });
+          opciones.push({
+            etiqueta: "Ver solicitudes",
+            icono: "cuenta",
+            onClick: () => {
+              setMenuCampaniaTablon(null);
+              setCampaniaSolicitudesAbierta(camp);
+            },
+          });
+          opciones.push({
             etiqueta: "Administrar campanias",
             icono: "editar",
             onClick: () => {
@@ -1704,6 +1883,9 @@ export default function VistaLobby({
             },
           });
         } else if (estaInscrito) {
+          const miSolicitud = (Array.isArray(camp.solicitudes) ? camp.solicitudes : []).find(
+            (s) => String(s?.usuario || "").toLowerCase() === perfil.nombre_usuario.toLowerCase(),
+          );
           opciones.push({
             etiqueta: camp.estado === "INICIADA" ? "Unirse a la sesion" : "Esperando al DM...",
             icono: "jugar",
@@ -1713,6 +1895,16 @@ export default function VistaLobby({
               setSesionActivaCampania(camp);
             },
           });
+          if (!miSolicitud?.personaje && !campaniaTienePersonajesHistoria(camp)) {
+            opciones.push({
+              etiqueta: "Elegir personaje",
+              icono: "editar",
+              onClick: () => {
+                setMenuCampaniaTablon(null);
+                setModalPersonajeSolicitud({ campania: camp, modoEdicion: true });
+              },
+            });
+          }
           opciones.push({
             etiqueta: "Abandonar campania",
             icono: "eliminar",
@@ -1725,7 +1917,7 @@ export default function VistaLobby({
           });
         } else {
           opciones.push({
-            etiqueta: "Solicitar entrar",
+            etiqueta: esDm ? "Solicitar entrar (como Jugador)" : "Solicitar entrar",
             icono: "nuevo",
             onClick: () => {
               setMenuCampaniaTablon(null);
@@ -1743,6 +1935,71 @@ export default function VistaLobby({
           />
         );
       })()}
+
+      {/* Modal de gestion de mesas de campania */}
+      {campaniaMesasAbierta && (
+        <ModalGestionMesas
+          campania={
+            (datos.campanias || []).find((c) => c.id === campaniaMesasAbierta.id) ||
+            campaniaMesasAbierta
+          }
+          personajes={datos.personajes || []}
+          onGuardarMesas={(mesasActualizadas) =>
+            guardarMesasCampania(campaniaMesasAbierta.id, mesasActualizadas)
+          }
+          onCerrar={() => setCampaniaMesasAbierta(null)}
+        />
+      )}
+
+      {/* Modal de solicitudes de campania (solo DM) */}
+      {campaniaSolicitudesAbierta && esDm && (
+        <ModalSolicitudesCampania
+          campania={
+            (datos.campanias || []).find((c) => c.id === campaniaSolicitudesAbierta.id) ||
+            campaniaSolicitudesAbierta
+          }
+          personajes={datos.personajes || []}
+          onActualizarSolicitudes={(solicitudesActualizadas, jugadoresInscritosActualizados) =>
+            actualizarSolicitudesCampania(
+              campaniaSolicitudesAbierta.id,
+              solicitudesActualizadas,
+              jugadoresInscritosActualizados,
+            )
+          }
+          onCerrar={() => setCampaniaSolicitudesAbierta(null)}
+        />
+      )}
+
+      {/* Modal transparente de seleccion de personaje para solicitud */}
+      {modalPersonajeSolicitud && (
+        <ModalElegirPersonajeSolicitud
+          campania={modalPersonajeSolicitud.campania}
+          personajesUsuario={(datos.personajes || []).filter(
+            (p) =>
+              (!p.propietarioId && !p.propietario) ||
+              perteneceAlUsuario(p, perfil, "propietarioId", "propietario"),
+          )}
+          tienePersonajesHistoria={campaniaTienePersonajesHistoria(
+            modalPersonajeSolicitud.campania,
+          )}
+          modoEdicion={modalPersonajeSolicitud.modoEdicion}
+          onSeleccionarPersonaje={(pj) =>
+            confirmarSolicitudConPersonaje(
+              modalPersonajeSolicitud.campania,
+              pj,
+              modalPersonajeSolicitud.modoEdicion,
+            )
+          }
+          onEnviarSinPersonaje={() =>
+            confirmarSolicitudConPersonaje(
+              modalPersonajeSolicitud.campania,
+              null,
+              modalPersonajeSolicitud.modoEdicion,
+            )
+          }
+          onCerrar={() => setModalPersonajeSolicitud(null)}
+        />
+      )}
 
       {/* Modal de confirmacion y razones de abandono */}
       {modalAbandonar && (

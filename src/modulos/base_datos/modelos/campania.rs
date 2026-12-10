@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
 
+fn default_activo() -> bool {
+    true
+}
+
 /// Campana central gestionada por un DM con reglas, privacidad, monedas y advertencias.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Campania {
@@ -8,6 +12,9 @@ pub struct Campania {
     pub expancion_id: i64,
     pub nombre: String,
     pub descripcion: String,
+    /// Indica si la campana esta activa (se deshabilita si el DM deja de ser DM).
+    #[serde(default = "default_activo")]
+    pub activo: bool,
     /// Estatus automatico: "EN ESPERA" hasta que el DM inicia la partida ("INICIADA").
     pub estado: String,
     /// Numero de sesion actual de la campana (se incrementa +1 al cerrar sesion).

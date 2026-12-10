@@ -392,6 +392,22 @@ export default function App() {
     }
   }
 
+  async function revocarRolDm() {
+    if (!perfil || perfil.rol !== "director_juego") return;
+    try {
+      if (import.meta.env.DEV) {
+        const cuentas = cargarJson(CLAVE_CUENTAS_DEV, []);
+        const actualizadas = cuentas.map((c) =>
+          c.id === perfil.id ? { ...c, rol: "jugador" } : c
+        );
+        window.localStorage.setItem(CLAVE_CUENTAS_DEV, JSON.stringify(actualizadas));
+      }
+      setPerfil((prev) => (prev ? { ...prev, rol: "jugador" } : prev));
+    } catch (err) {
+      setError(String(err));
+    }
+  }
+
   async function actualizarPerfil(cambios) {
     if (!perfil) return;
     const { nuevaContrasena, ...camposPerfil } = cambios;
@@ -501,6 +517,7 @@ export default function App() {
           perfil={perfil}
           onActualizarPerfil={actualizarPerfil}
           onSolicitarSerDm={promoverADm}
+          onDejarDeSerDm={revocarRolDm}
           onCerrarSesion={volverAlInicio}
           onVolverBienvenida={() => cambiarPantalla("bienvenida", "retroceder")}
         />

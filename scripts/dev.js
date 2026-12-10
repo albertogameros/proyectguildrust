@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // Carga las variables locales sin mostrar sus valores ni instalar otro paquete.
 const entorno = { ...process.env };
@@ -18,8 +18,34 @@ if (!entorno.MYSQL_URL) {
   process.exit(1);
 }
 
+function buscarVcvars64() {
+  if (process.platform !== "win32" || entorno.VCINSTALLDIR) return null;
+  const bases = [
+    process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
+    process.env.ProgramFiles || "C:\\Program Files",
+  ];
+  const anios = ["2022", "2019", "2017"];
+  const ediciones = ["BuildTools", "Community", "Professional", "Enterprise"];
+  for (const base of bases) {
+    for (const anio of anios) {
+      for (const edicion of ediciones) {
+        const ruta = `${base}\\Microsoft Visual Studio\\${anio}\\${edicion}\\VC\\Auxiliary\\Build\\vcvars64.bat`;
+        if (existsSync(ruta)) return ruta;
+      }
+    }
+  }
+  return null;
+}
+
 // Espera a que Rust termine su compilacion inicial y acepte conexiones antes de arrancar Vite.
-const api = spawn("cargo", ["run", "--bin", "guild-api"], { stdio: "inherit", env: entorno });
+const vcvars64 = buscarVcvars64();
+const api = vcvars64
+  ? spawn("cmd.exe", ["/c", `"${vcvars64}" && cargo run --bin guild-api`], {
+      stdio: "inherit",
+      env: entorno,
+      windowsVerbatimArguments: true,
+    })
+  : spawn("cargo", ["run", "--bin", "guild-api"], { stdio: "inherit", env: entorno });
 let vite;
 let detenido = false;
 
