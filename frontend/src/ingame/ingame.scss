@@ -1177,3 +1177,396 @@
   height: 1px;
   background: rgba(211, 167, 98, 0.4);
 }
+
+/* Juego de dados flotante (esquina inferior derecha, debajo de modales) */
+.juego-dados-widget {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.juego-dados-boton {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid #d4a857;
+  background: radial-gradient(circle at 30% 30%, #4b3520, #1e140c);
+  color: #f7e6c4;
+  font-size: 1.65rem;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover,
+  &.activo {
+    transform: scale(1.08);
+    box-shadow: 0 0 18px rgba(212, 168, 87, 0.55);
+  }
+}
+
+.juego-dados-radial {
+  position: relative;
+  width: 0;
+  height: 0;
+
+  .radial-opcion {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    white-space: nowrap;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid #d4a857;
+    background: rgba(24, 17, 12, 0.94);
+    color: #f7e6c4;
+    font-size: 0.82rem;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+    transition: transform 0.18s ease, background 0.18s ease;
+
+    &:hover {
+      background: #4b3520;
+    }
+  }
+
+  .radial-pos-0 {
+    transform: translate(-10px, -165px);
+  }
+  .radial-pos-1 {
+    transform: translate(-95px, -120px);
+  }
+  .radial-pos-2 {
+    transform: translate(-145px, -65px);
+  }
+  .radial-pos-3 {
+    transform: translate(-165px, -8px);
+  }
+}
+
+.juego-dados-subpanel {
+  position: absolute;
+  right: 175px;
+  bottom: 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border-radius: 10px;
+  border: 1px solid #d4a857;
+  background: rgba(18, 12, 8, 0.96);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
+  min-width: 225px;
+
+  button {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 168, 87, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+    color: #f7e6c4;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(212, 168, 87, 0.2);
+    }
+  }
+}
+
+.juego-dados-visor {
+  background: rgba(20, 14, 10, 0.95);
+  border: 1px solid #d4a857;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  color: #f7e6c4;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+  min-width: 240px;
+}
+
+.juego-dados-animacion,
+.juego-dados-resultado {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.juego-dados-resultado.oculta {
+  border-left: 3px solid #9d7be8;
+  padding-left: 0.5rem;
+}
+
+.juego-dados-resultado-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.juego-dados-cerrar {
+  background: transparent;
+  border: none;
+  color: #f7e6c4;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.dado-3d {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid #d4a857;
+  background: radial-gradient(circle at 30% 30%, #5c4024, #24170c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #fff3d6;
+
+  &.girando {
+    animation: dadoGiro 0.6s ease-in-out infinite;
+  }
+
+  &.dado-dm-dorado {
+    border-color: #ffd76a;
+    background: radial-gradient(circle at 30% 30%, #e6b84c, #7a5410);
+    color: #1f1404;
+  }
+
+  &.dado-jugador-rojo {
+    border-color: #ff7b7b;
+    background: radial-gradient(circle at 30% 30%, #d93b3b, #6b1414);
+    color: #fff0f0;
+  }
+}
+
+.juego-dados-enfrentamiento {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.enfrentamiento-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.enfrentamiento-dados {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.enfrentamiento-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.enfrentamiento-vs {
+  font-weight: 800;
+  color: #d4a857;
+}
+
+.boton-tirar-jugador {
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #ff7b7b;
+  background: #8f1d1d;
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+@keyframes dadoGiro {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.15);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+/* Overlay oscurecido y dados 3D hacia el centro */
+.juego-dados-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(6, 4, 2, 0.78);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+.juego-dados-escena-3d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.juego-dados-duelo-3d {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.dado-3d-lanzamiento {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  transform-style: preserve-3d;
+
+  &.centro,
+  &.en-vuelo {
+    animation: viajarAlCentro 0.9s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+  }
+}
+
+.dado-3d-cubo {
+  width: 88px;
+  height: 88px;
+  border-radius: 16px;
+  border: 3px solid #d4a857;
+  background: radial-gradient(circle at 30% 30%, #634526, #21150b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff3d6;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.75);
+  transform-style: preserve-3d;
+
+  &.girando {
+    animation: dado3dGiro 0.9s linear infinite;
+  }
+
+  &.dado-dm-dorado {
+    border-color: #ffe07d;
+    background: radial-gradient(circle at 30% 30%, #f0c250, #7c530e);
+    color: #241603;
+  }
+
+  &.dado-jugador-rojo {
+    border-color: #ff8a8a;
+    background: radial-gradient(circle at 30% 30%, #df3f3f, #691111);
+    color: #fff2f2;
+  }
+
+  &.ganador {
+    transform: scale(1.14);
+    box-shadow:
+      0 0 28px rgba(255, 215, 106, 0.9),
+      0 0 56px rgba(255, 215, 106, 0.55);
+  }
+}
+
+.juego-dados-resultado-central {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+  color: #f7e6c4;
+
+  &.oculta .dado-3d-cubo {
+    border-color: #b494ff;
+  }
+}
+
+.juego-dados-resultado-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 1rem;
+}
+
+.duelo-etiqueta {
+  color: #f7e6c4;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.duelo-resultado-banner {
+  width: 100%;
+  text-align: center;
+  margin-top: 0.5rem;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid #d4a857;
+  background: rgba(20, 14, 10, 0.9);
+  color: #ffe29a;
+  font-weight: 700;
+}
+
+@keyframes viajarAlCentro {
+  0% {
+    transform: translate3d(var(--origen-x, -30vw), var(--origen-y, -15vh), -180px) scale(0.6);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes dado3dGiro {
+  0% {
+    transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+  50% {
+    transform: rotateX(360deg) rotateY(180deg) rotateZ(180deg);
+  }
+  100% {
+    transform: rotateX(720deg) rotateY(360deg) rotateZ(360deg);
+  }
+}
+
+.dado-obj-contenedor {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, filter 0.25s ease;
+
+  &.ganador {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 18px rgba(255, 215, 106, 0.95));
+  }
+}
+
+.dado-obj-canvas {
+  width: 120px;
+  height: 120px;
+  display: block;
+}
+
+.dado-obj-valor {
+  position: absolute;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #fff8e6;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+}

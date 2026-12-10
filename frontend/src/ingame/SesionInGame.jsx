@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import HojaPersonajeDnd5e from "../lobby/HojaPersonajeDnd5e";
 import ImagenProyecto, { guardarImagenProyecto, useSrcImagenProyecto } from "../componentes/ImagenProyecto";
 import VentanaFlotanteMovible from "./VentanaFlotanteMovible";
+import JuegoDados from "./JuegoDados";
 import "./ingame.scss";
 
 const ETAPAS = ["Prologo", "Narrador", "Mundo/Combate", "Epilogo"];
@@ -1302,6 +1303,9 @@ export default function SesionInGame({
           )}
         </VentanaFlotanteMovible>
       )}
+
+      {/* Juego de dados flotante en esquina inferior derecha */}
+      <JuegoDados esDm={esDm} />
 
       {/* Hoja de personaje completa (envia solicitud al DM al guardar) */}
       {hojaAbierta && (

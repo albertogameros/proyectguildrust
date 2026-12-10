@@ -440,6 +440,34 @@ export default function App() {
     return campanias.find((c) => c.tokenInvitacion === token) || null;
   }
 
+  const [campaniaInvitadaRemota, setCampaniaInvitadaRemota] = useState(null);
+
+  useEffect(() => {
+    if (!tokenInvitacionPendiente) {
+      setCampaniaInvitadaRemota(null);
+      return;
+    }
+    const local = obtenerCampaniaPorToken(tokenInvitacionPendiente);
+    if (local) {
+      setCampaniaInvitadaRemota(local);
+      return;
+    }
+    let activo = true;
+    fetch("/api/entities/campanias")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((lista) => {
+        if (!activo || !Array.isArray(lista)) return;
+        const encontrada = lista.find((c) => c?.tokenInvitacion === tokenInvitacionPendiente) || null;
+        if (encontrada) {
+          setCampaniaInvitadaRemota(encontrada);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [tokenInvitacionPendiente]);
+
   function limpiarInvitacionPendiente() {
     setTokenInvitacionPendiente("");
     limpiarParametroInvitacionDeUrl();
@@ -479,7 +507,8 @@ export default function App() {
 
   function renderizarPantalla(pantallaVisible) {
     if (pantallaVisible === "invitacion" && perfil) {
-      const campaniaInvitada = obtenerCampaniaPorToken(tokenInvitacionPendiente);
+      const campaniaInvitada =
+        obtenerCampaniaPorToken(tokenInvitacionPendiente) || campaniaInvitadaRemota;
       return (
         <VistaInvitacionCampania
           campania={campaniaInvitada}
