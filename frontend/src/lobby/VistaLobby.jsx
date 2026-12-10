@@ -8,14 +8,10 @@ import DioramaTaberna3D, {
 import { ETIQUETAS_DIFICULTAD } from "./ModalCrearCampania";
 import { solicitarApi } from "../api";
 import ImagenProyecto from "../componentes/ImagenProyecto";
-<<<<<<< HEAD
-import PanelCrudSeccion from "./PanelCrudSeccion";
+import PanelCrudSeccion, { InsigniaOrigen } from "./PanelCrudSeccion";
 import ModalGestionMesas from "./ModalGestionMesas";
 import ModalSolicitudesCampania from "./ModalSolicitudesCampania";
 import ModalElegirPersonajeSolicitud from "./ModalElegirPersonajeSolicitud";
-=======
-import PanelCrudSeccion, { InsigniaOrigen } from "./PanelCrudSeccion";
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
 import SeccionTerminologia from "./SeccionTerminologia";
 import PaginaPerfilUsuario from "./PaginaPerfilUsuario";
 import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
@@ -69,53 +65,6 @@ function TextoExpandiblePergamino({ texto, claseTexto = "", esHtml = false }) {
         >
           {expandido ? "ver menos" : "ver mas..."}
         </button>
-      )}
-      {modalElegirMesaIniciar && (
-        <div
-          className="modal-fondo"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalElegirMesaIniciar(null);
-          }}
-        >
-          <div className="modal-tarjeta modal-elegir-mesa" role="dialog" aria-modal="true">
-            <header className="modal-gestion-mesas-cabecera">
-              <div>
-                <h3>Elegir mesa para iniciar</h3>
-                <small>{modalElegirMesaIniciar.nombre}</small>
-              </div>
-              <button
-                type="button"
-                className="boton-cerrar-modal"
-                onClick={() => setModalElegirMesaIniciar(null)}
-                aria-label="Cerrar"
-              >
-                ×
-              </button>
-            </header>
-            <div className="gestion-solicitudes-cuerpo">
-              <ul className="gestion-solicitudes-lista">
-                {(modalElegirMesaIniciar.mesas || []).map((mesa) => (
-                  <li key={mesa.id} className="gestion-solicitud-item">
-                    <div className="gestion-solicitud-info">
-                      <strong>Mesa #{mesa.numeroMesa}</strong>
-                      <small>
-                        Estatus: {mesa.estatus} · Sesión #{mesa.sesionActual} ·{" "}
-                        {(mesa.jugadores || []).length} jugador(es)
-                      </small>
-                    </div>
-                    <button
-                      type="button"
-                      className="boton-primario"
-                      onClick={() => confirmarIniciarMesa(modalElegirMesaIniciar, mesa)}
-                    >
-                      Iniciar esta mesa
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
@@ -520,7 +469,7 @@ export default function VistaLobby({
   }
 
   async function guardarRegistro(clave, formulario, editandoId) {
-    const idFinal = editandoId || `${clave}-${Date.now()}`;
+    const idFinal = editandoId || formulario?.id || `${clave}-${Date.now()}`;
     const esColeccionDm = COLECCIONES_DM.includes(clave);
     const registroFinal = {
       ...formulario,
@@ -567,11 +516,12 @@ export default function VistaLobby({
     // 2. Actualizar estado en memoria (y sincronizar con localStorage solo si esta activado)
     setDatos((anterior) => {
       const lista = anterior[clave] || [];
-      if (editandoId) {
+      const existe = lista.some((item) => String(item.id) === String(idFinal));
+      if (existe) {
         return {
           ...anterior,
           [clave]: lista.map((item) =>
-            item.id === editandoId ? { ...item, ...registroFinal } : item
+            String(item.id) === String(idFinal) ? { ...item, ...registroFinal, id: idFinal } : item
           ),
         };
       }
@@ -580,6 +530,7 @@ export default function VistaLobby({
         [clave]: [registroFinal, ...lista],
       };
     });
+    return registroFinal;
   }
 
   async function eliminarRegistro(clave, id) {
@@ -934,7 +885,6 @@ export default function VistaLobby({
   }
 
   function solicitarEntrarCampania(campania) {
-<<<<<<< HEAD
     setModalPersonajeSolicitud({ campania, modoEdicion: false });
   }
 
@@ -943,22 +893,10 @@ export default function VistaLobby({
     const imagenPersonaje = personajeElegido?.retrato || personajeElegido?.imagen || "";
     const personajeId = personajeElegido?.id ?? null;
 
-=======
-    if (esDmDeCampania(campania)) return;
-    if (campania.privacidad === "privada") {
-      setAvisoUnion("Esta campania es privada; solo puedes unirte mediante invitacion.");
-      return;
-    }
-    if (!estaEnPeriodoInscripcion(campania)) {
-      setAvisoUnion("La campania se encuentra fuera del periodo de inscripcion.");
-      return;
-    }
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
     setDatos((anterior) => ({
       ...anterior,
       campanias: anterior.campanias.map((c) => {
         if (c.id !== campania.id) return c;
-<<<<<<< HEAD
         const inscritos = c.jugadoresInscritos || [];
         const solicitudesPrevias = Array.isArray(c.solicitudes) ? c.solicitudes : [];
         const indiceExistente = solicitudesPrevias.findIndex(
@@ -997,34 +935,16 @@ export default function VistaLobby({
             ? inscritos
             : [...inscritos, perfil.nombre_usuario],
           solicitudes: nuevasSolicitudes,
-=======
-        const pendientes = c.solicitudesPendientes || [];
-        const yaSolicito = pendientes.some(
-          (s) =>
-            (typeof s === "string" ? s : s?.usuario) === perfil.nombre_usuario
-        );
-        if (yaSolicito) return c;
-        return {
-          ...c,
-          solicitudesPendientes: [
-            ...pendientes,
-            { usuario: perfil.nombre_usuario, fecha: new Date().toISOString() },
-          ],
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
         };
       }),
     }));
     setModalPersonajeSolicitud(null);
     setAvisoUnion(
-<<<<<<< HEAD
       modoEdicion
         ? `Personaje "${nombrePersonaje}" asignado a tu solicitud en "${campania.nombre}".`
         : nombrePersonaje
           ? `Solicitud enviada para "${campania.nombre}" con el personaje "${nombrePersonaje}".`
           : `Solicitud registrada para "${campania.nombre}". Podras elegir personaje desde el menu contextual.`,
-=======
-      `Solicitud enviada para "${campania.nombre}". El DM la revisara y te asignara a una mesa.`
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
     );
   }
 
@@ -2134,6 +2054,58 @@ export default function VistaLobby({
           }
           onCerrar={() => setModalPersonajeSolicitud(null)}
         />
+      )}
+
+      {/* Modal para elegir mesa al iniciar partida */}
+      {modalElegirMesaIniciar && (
+        <div
+          className="modal-fondo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalElegirMesaIniciar(null);
+          }}
+        >
+          <div className="modal-tarjeta modal-elegir-mesa" role="dialog" aria-modal="true">
+            <header className="modal-gestion-mesas-cabecera">
+              <div>
+                <h3>Elegir mesa para iniciar</h3>
+                <small>{modalElegirMesaIniciar.nombre}</small>
+              </div>
+              <button
+                type="button"
+                className="boton-cerrar-modal"
+                onClick={() => setModalElegirMesaIniciar(null)}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </header>
+            <div className="gestion-solicitudes-cuerpo">
+              <ul className="gestion-solicitudes-lista">
+                {(modalElegirMesaIniciar.mesas || []).map((mesa) => (
+                  <li
+                    key={mesa.identificador || mesa.id}
+                    className="gestion-solicitud-item"
+                  >
+                    <div className="gestion-solicitud-info">
+                      <strong>Mesa #{mesa.numero_mesa ?? mesa.numeroMesa}</strong>
+                      <small>
+                        Sesión #{mesa.sesionActual} ·{" "}
+                        {(mesa.listaJugadores || mesa.jugadores || []).length} jugador(es)
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="boton-primario"
+                      onClick={() => confirmarIniciarMesa(modalElegirMesaIniciar, mesa)}
+                    >
+                      Iniciar esta mesa
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal de confirmacion y razones de abandono */}

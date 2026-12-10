@@ -40,15 +40,11 @@ pub struct Campania {
     pub expancion_id: i64,
     pub nombre: String,
     pub descripcion: String,
-<<<<<<< HEAD
     /// Indica si la campana esta activa (se deshabilita si el DM deja de ser DM).
     #[serde(default = "default_activo")]
     pub activo: bool,
-    /// Estatus automatico: "EN ESPERA" hasta que el DM inicia la partida ("INICIADA").
-=======
     /// Estatus automatico: "Inscripcion" al crear, "Cupo lleno" al alcanzar cupo_maximo,
     /// "On air" al iniciar partida, "Esperando el llamado" al cerrar sesion.
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
     pub estado: String,
     /// Numero de sesion actual de la campana (se incrementa +1 al cerrar sesion).
     pub sesion: i32,
@@ -127,6 +123,7 @@ mod tests {
             expancion_id: 1,
             nombre: "Prueba".to_string(),
             descripcion: String::new(),
+            activo: true,
             estado: Campania::estatus_por_defecto(),
             sesion: 0,
             dificultad: 1,

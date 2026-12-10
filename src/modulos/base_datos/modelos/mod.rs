@@ -5,11 +5,8 @@ pub mod habilidades;
 pub mod hoja_de_jugador;
 pub mod inventario_jugador;
 pub mod mapas_campania;
-<<<<<<< HEAD
-pub mod mesa_campania;
-=======
 pub mod mesa;
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
+pub mod mesa_campania;
 pub mod objetos;
 pub mod perfil_usuario;
 pub mod personajes_jugador;
@@ -28,11 +25,8 @@ pub use habilidades::Habilidades;
 pub use hoja_de_jugador::HojaDeJugador;
 pub use inventario_jugador::InventarioJugador;
 pub use mapas_campania::{MapasCampania, NpcEnMapa};
-<<<<<<< HEAD
-pub use mesa_campania::MesaCampania;
-=======
 pub use mesa::{EstatusMesa, Mesa};
->>>>>>> 6eed404be61ee51189796505754340a378ee6e5e
+pub use mesa_campania::MesaCampania;
 pub use objetos::Objetos;
 pub use perfil_usuario::PerfilUsuario;
 pub use personajes_jugador::PersonajesJugador;

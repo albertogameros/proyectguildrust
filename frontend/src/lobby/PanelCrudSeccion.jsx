@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import ImagenProyecto from "../componentes/ImagenProyecto";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
+import { exportarHojaPersonajePdf55e } from "./exportarHojaPdf55e";
 import ModalCrearCampania from "./ModalCrearCampania";
 import ModalGestionMesas from "./modalgestionmesas";
 import ModalGestionSolicitudes from "./modalgestionsolicitudes";
@@ -816,6 +817,16 @@ export default function PanelCrudSeccion({
               },
             },
             {
+              etiqueta: "Exportar hoja de personaje",
+              icono: "qr",
+              onClick: () => {
+                const objetivo = menuPersonaje.personaje;
+                setMenuPersonaje(null);
+                setPopover(null);
+                exportarHojaPersonajePdf55e(objetivo);
+              },
+            },
+            {
               etiqueta: "Duplicar personaje",
               icono: "duplicar",
               onClick: () => {
@@ -1534,8 +1545,10 @@ export default function PanelCrudSeccion({
         <HojaPersonajeDnd5e
           personaje={hojaPersonaje}
           onActualizar={(actualizado) => {
-            onGuardar(actualizado, actualizado.id);
-            setHojaPersonaje(actualizado);
+            const idObjetivo = actualizado.id || hojaPersonaje?.id;
+            const conId = idObjetivo ? { ...actualizado, id: idObjetivo } : actualizado;
+            onGuardar(conId, idObjetivo);
+            setHojaPersonaje(conId);
           }}
           onEditarPersonaje={() => abrirModalEdicion(hojaPersonaje)}
           onCerrar={() => setHojaPersonaje(null)}
@@ -1573,9 +1586,11 @@ export default function PanelCrudSeccion({
           }
           campanias={campanias}
           onGuardar={(datosPersonaje) => {
-            onGuardar(datosPersonaje, editandoId);
+            const idFinal = editandoId || datosPersonaje.id || `personajes-${Date.now()}`;
+            const conId = { ...datosPersonaje, id: idFinal };
+            onGuardar(conId, editandoId || (datosPersonaje.id ? idFinal : null));
             cerrarModal();
-            setHojaPersonaje(datosPersonaje);
+            setHojaPersonaje(conId);
           }}
           onCerrar={cerrarModal}
         />

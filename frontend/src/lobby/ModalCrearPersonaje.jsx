@@ -69,9 +69,11 @@ export default function ModalCrearPersonaje({
     personajeInicial?.subclase || (SUBCLASES_5E[personajeInicial?.clase || "Guerrero"]?.[0] ?? "")
   );
   const [trasfondoTipo, setTrasfondoTipo] = useState(
-    personajeInicial?.trasfondoTipo || "Heroe del Pueblo"
+    personajeInicial?.trasfondoTipo || personajeInicial?.trasfondo || "Heroe del Pueblo"
   );
-  const [trasfondo, setTrasfondo] = useState(personajeInicial?.trasfondo || "");
+  const [historia, setHistoria] = useState(
+    personajeInicial?.historiaCompleta || personajeInicial?.historia || ""
+  );
   const [personajeHistoria, setPersonajeHistoria] = useState(
     Boolean(personajeInicial?.personajeHistoria)
   );
@@ -215,7 +217,9 @@ export default function ModalCrearPersonaje({
       clase,
       subclase,
       trasfondoTipo,
-      trasfondo: trasfondo.trim(),
+      trasfondo: trasfondoTipo,
+      historia: historia.trim(),
+      historiaCompleta: historia.trim(),
       personajeHistoria,
       campaniasDedicadas: personajeHistoria ? campaniasDedicadas : [],
       retratoId,
@@ -692,15 +696,15 @@ export default function ModalCrearPersonaje({
             })}
           </div>
 
-          {/* Historia / Trasfondo */}
+          {/* Historia */}
           <div className="dnd-campo">
-            <label htmlFor="pj-historia">Historia / Trasfondo</label>
+            <label htmlFor="pj-historia">Historia</label>
             <textarea
               id="pj-historia"
               rows={3}
               placeholder="Origen, motivaciones o hazanas del personaje..."
-              value={trasfondo}
-              onChange={(e) => setTrasfondo(e.target.value)}
+              value={historia}
+              onChange={(e) => setHistoria(e.target.value)}
             />
           </div>
 

@@ -35,8 +35,10 @@
   opacity: 1;
 }
 
-.contenedor-habitaciones.fase-entrando .velo-umbral {
+.contenedor-habitaciones.fase-entrando .velo-umbral,
+.contenedor-habitaciones.fase-estable .velo-umbral {
   opacity: 0;
+  visibility: hidden;
 }
 
 /* Avanzar hacia la siguiente habitacion */

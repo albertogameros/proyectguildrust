@@ -16,11 +16,12 @@ export default function SistemaTransiciones({
   const [pantallaVisible, setPantallaVisible] = useState(pantallaActiva);
   const [fase, setFase] = useState("estable");
   const [direccionActiva, setDireccionActiva] = useState(direccion);
+  const pantallaVisibleRef = useRef(pantallaActiva);
   const temporizadorSalida = useRef(null);
   const temporizadorEntrada = useRef(null);
 
   useEffect(() => {
-    if (pantallaActiva === pantallaVisible) return;
+    if (pantallaActiva === pantallaVisibleRef.current) return;
 
     setDireccionActiva(direccion);
     setFase("saliendo");
@@ -29,6 +30,7 @@ export default function SistemaTransiciones({
     window.clearTimeout(temporizadorEntrada.current);
 
     temporizadorSalida.current = window.setTimeout(() => {
+      pantallaVisibleRef.current = pantallaActiva;
       setPantallaVisible(pantallaActiva);
       setFase("entrando");
 
@@ -41,7 +43,7 @@ export default function SistemaTransiciones({
       window.clearTimeout(temporizadorSalida.current);
       window.clearTimeout(temporizadorEntrada.current);
     };
-  }, [pantallaActiva, direccion, pantallaVisible]);
+  }, [pantallaActiva, direccion]);
 
   return (
     <div className={`contenedor-habitaciones fase-${fase} dir-${direccionActiva}`}>

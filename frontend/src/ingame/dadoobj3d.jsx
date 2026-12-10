@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import d4Obj from "../../assets/utils/dices/rd4.obj?raw";
-import d6Obj from "../../assets/utils/dices/rd6.obj?raw";
-import d8Obj from "../../assets/utils/dices/rd8.obj?raw";
-import d10Obj from "../../assets/utils/dices/rd10.obj?raw";
-import d12Obj from "../../assets/utils/dices/rd12.obj?raw";
-import d20Obj from "../../assets/utils/dices/rd20.obj?raw";
-import d100Obj from "../../assets/utils/dices/d100.obj?raw";
+import d4Obj from "../../../assets/utils/dices/rd4.obj?raw";
+import d6Obj from "../../../assets/utils/dices/rd6.obj?raw";
+import d8Obj from "../../../assets/utils/dices/rd8.obj?raw";
+import d10Obj from "../../../assets/utils/dices/rd10.obj?raw";
+import d12Obj from "../../../assets/utils/dices/rd12.obj?raw";
+import d20Obj from "../../../assets/utils/dices/rd20.obj?raw";
+import d100Obj from "../../../assets/utils/dices/d100.obj?raw";
 
 const MAPA_OBJ_DADOS = {
   4: d4Obj,

@@ -271,7 +271,20 @@ export default function HojaPersonajeDnd5e({
     personaje.aliadosOrganizaciones || ""
   );
   const [historiaCompleta, setHistoriaCompleta] = useState(
-    personaje.historiaCompleta || personaje.trasfondo || ""
+    personaje.historiaCompleta || personaje.historia || ""
+  );
+  const [trasfondoCompleto, setTrasfondoCompleto] = useState(
+    personaje.trasfondoCompleto || personaje.detalleTrasfondo || ""
+  );
+  const [salvacionesMuerteExitos, setSalvacionesMuerteExitos] = useState(() =>
+    Array.isArray(personaje.salvacionesMuerteExitos) && personaje.salvacionesMuerteExitos.length === 3
+      ? personaje.salvacionesMuerteExitos.map(Boolean)
+      : [false, false, false]
+  );
+  const [salvacionesMuerteFallos, setSalvacionesMuerteFallos] = useState(() =>
+    Array.isArray(personaje.salvacionesMuerteFallos) && personaje.salvacionesMuerteFallos.length === 3
+      ? personaje.salvacionesMuerteFallos.map(Boolean)
+      : [false, false, false]
   );
   const [tesoros, setTesoros] = useState(personaje.tesoros || "");
 
@@ -588,6 +601,96 @@ export default function HojaPersonajeDnd5e({
           };
         }),
     },
+    salvacionesMuerte: {
+      titulo: "Salvaciones contra Muerte",
+      referentes: [
+        { etiqueta: "PG Actuales", valor: `${pgActual}/${pgMax}`, icono: ICONOS_ATRIBUTO.constitucion },
+        { etiqueta: "Clase", valor: claseActual, icono: avatarReferente },
+      ],
+      items: [
+        {
+          icono: ICONOS_ATRIBUTO.constitucion,
+          texto: "Como funciona y calculo",
+          valores: ["1d20", "10+"],
+          detalle:
+            "Cuando caes a 0 Puntos de Golpe, al inicio de cada turno tiras 1d20 sin modificadores. Un 10 o mas cuenta como 1 Exito; un 9 o menos cuenta como 1 Fallo. Con 3 Exitos te estabilizas; con 3 Fallos mueres.",
+        },
+        {
+          icono: ICONOS_ATRIBUTO.sabiduria,
+          texto: "Resultados criticos (1 y 20 natural)",
+          valores: ["20 = +1 PG", "1 = 2 Fallos"],
+          detalle:
+            "Sacar un 20 natural te devuelve 1 PG de inmediato y recuperas la consciencia. Sacar un 1 natural marca 2 casillas de Fallo a la vez.",
+        },
+        {
+          icono: avatarAventurero,
+          texto: "Ejemplo basico",
+          valores: ["14 → Exito", "6 → Fallo"],
+          detalle:
+            "Tu personaje cae a 0 PG. En tu turno tiras 1d20 y sacas 14: marcas 1 circulo verde de Exito. En el siguiente turno sacas 6: marcas 1 circulo rojo de Fallo. Al recibir curacion o estabilizarte, todas las casillas se reinician.",
+        },
+      ],
+    },
+    bonificadorCompetencia: {
+      titulo: "Bonificador por Competencia",
+      referentes: [
+        { etiqueta: "Nivel", valor: `Nv. ${nivel}`, icono: avatarReferente },
+        { etiqueta: "Bonificador", valor: fmtMod(bonifComp), icono: ICONOS_ATRIBUTO.inteligencia },
+      ],
+      items: [
+        {
+          icono: ICONOS_ATRIBUTO.inteligencia,
+          texto: "Calculo segun tu nivel total",
+          valores: [`Nv.${nivel}`, fmtMod(bonifComp)],
+          detalle:
+            "Formula oficial D&D 5e/5.5e: techo(Nivel / 4) + 1. Escala: Nv.1-4 (+2), Nv.5-8 (+3), Nv.9-12 (+4), Nv.13-16 (+5), Nv.17-20 (+6).",
+        },
+        {
+          icono: avatarReferente,
+          texto: "Como funciona",
+          valores: ["Ataques", "Habilidades", "CD"],
+          detalle:
+            "Representa tu entrenamiento. Se suma a ataques con armas competentes, habilidades y salvaciones con competencia, y a la CD de salvacion de tus conjuros. Nunca se suma dos veces (salvo con Pericia).",
+        },
+        {
+          icono: ICONOS_ATRIBUTO.fuerza,
+          texto: "Ejemplo basico",
+          valores: ["1d20", "+3", fmtMod(bonifComp)],
+          detalle:
+            `Si atacas con un arma en la que eres competente y tienes +3 en Fuerza, sumas tu Bonificador por Competencia (${fmtMod(bonifComp)}) al resultado: 1d20 + 3 ${fmtMod(bonifComp)}.`,
+        },
+      ],
+    },
+    dadosGolpe: {
+      titulo: "Dados de Golpe",
+      referentes: [
+        { etiqueta: "Clase", valor: claseActual, icono: avatarReferente },
+        { etiqueta: "Reserva Total", valor: `${nivel}d${dadoGolpe}`, icono: ICONOS_ATRIBUTO.constitucion },
+      ],
+      items: [
+        {
+          icono: ICONOS_ATRIBUTO.constitucion,
+          texto: "Calculo de tu reserva",
+          valores: [`${nivel}`, `d${dadoGolpe}`],
+          detalle:
+            `Tu clase (${claseActual}) determina el tipo de dado (d${dadoGolpe}) y tu nivel determina cuantos dados tienes en total (${nivel}d${dadoGolpe}).`,
+        },
+        {
+          icono: ICONOS_ATRIBUTO.sabiduria,
+          texto: "Como funcionan en descansos",
+          valores: ["Descanso corto", "Curacion"],
+          detalle:
+            "En un descanso corto (1 hora) puedes gastar uno o mas Dados de Golpe para recuperar PG. En un descanso largo (8 horas) recuperas hasta la mitad de tus Dados de Golpe totales (minimo 1).",
+        },
+        {
+          icono: avatarAventurero,
+          texto: "Ejemplo basico",
+          valores: [`1d${dadoGolpe}`, fmtMod(modCon), `+${Math.max(1, 6 + modCon)} PG`],
+          detalle:
+            `Durante un descanso corto gastas 1d${dadoGolpe} y sacas un 6. Sumas tu modificador de Constitucion (${fmtMod(modCon)}) y recuperas ${Math.max(1, 6 + modCon)} Puntos de Golpe.`,
+        },
+      ],
+    },
     combate: {
       titulo: "Origen de tus Estadisticas de Combate y Defensa",
       referentes: [
@@ -666,6 +769,9 @@ export default function HojaPersonajeDnd5e({
         defectos,
         aliadosOrganizaciones,
         historiaCompleta,
+        trasfondoCompleto,
+        salvacionesMuerteExitos,
+        salvacionesMuerteFallos,
         tesoros,
         salvacionesComp: [...salvacionesComp],
         habilidadesComp: [...habilidadesComp],
@@ -1230,10 +1336,26 @@ export default function HojaPersonajeDnd5e({
                 </label>
               </div>
 
-              <label>
-                Historia y trasfondo completo
-                <textarea rows={3} placeholder="Origen, pasado y motivaciones del personaje..." value={historiaCompleta} onChange={(e) => setHistoriaCompleta(e.target.value)} />
-              </label>
+              <div className="camp-grid-2">
+                <label>
+                  Historia
+                  <textarea
+                    rows={4}
+                    placeholder="Origen, pasado y eventos clave del personaje..."
+                    value={historiaCompleta}
+                    onChange={(e) => setHistoriaCompleta(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Trasfondo
+                  <textarea
+                    rows={4}
+                    placeholder="Motivaciones, entrenamiento y detalles del trasfondo..."
+                    value={trasfondoCompleto}
+                    onChange={(e) => setTrasfondoCompleto(e.target.value)}
+                  />
+                </label>
+              </div>
 
               <div className="hoja5e-pie-guardar">
                 <button
@@ -1326,7 +1448,6 @@ export default function HojaPersonajeDnd5e({
             <div className="hoja5e-meta-fila">
               <span><strong>Alineamiento:</strong> {alineamiento}</span>
               <span><strong>Trasfondo:</strong> {trasfondoTipo}</span>
-              <span><strong>Velocidad:</strong> 30 pies</span>
             </div>
 
             <div className="hoja5e-rasgos">
@@ -1474,10 +1595,11 @@ export default function HojaPersonajeDnd5e({
                 >
                   ?
                 </button>
-                <div className="hoja5e-stats-combate">
+                <div className="hoja5e-stats-combate hoja5e-stats-combate-5">
                   <div><span>Clase Armadura (CA)</span><strong>{ca}</strong></div>
                   <div><span>Puntos de Golpe</span><strong>{pgActual}/{pgMax}</strong></div>
                   <div><span>Iniciativa</span><strong>{fmtMod(modDes)}</strong></div>
+                  <div><span>Velocidad</span><strong>{personaje.velocidad || "30 pies"}</strong></div>
                   <div><span>Percepcion Pasiva</span><strong>{percepcionPasiva}</strong></div>
                 </div>
 
@@ -1488,43 +1610,89 @@ export default function HojaPersonajeDnd5e({
                   <label>PG Temporales<input type="number" value={pgTemp} onChange={(e) => setPgTemp(Number(e.target.value) || 0)} /></label>
                 </div>
 
-                <div className="hoja5e-grid-3">
-                  <label>
-                    Nivel
-                    <input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={nivel}
-                      onChange={(e) => setNivel(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-                    />
-                  </label>
-                  <label>
-                    Alineamiento
-                    <select value={alineamiento} onChange={(e) => setAlineamiento(e.target.value)}>
-                      {ALINEAMIENTOS.map((a) => <option key={a} value={a}>{a}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    Trasfondo
-                    <select
-                      value={trasfondoTipo}
-                      onChange={(e) => {
-                        const nuevoTrasfondo = e.target.value;
-                        setTrasfondoTipo(nuevoTrasfondo);
-                        const calculadas = calcularProficienciasSinAcumular(
-                          razaActual,
-                          claseActual,
-                          nuevoTrasfondo
-                        );
-                        setHabilidadesComp(
-                          new Set(Object.keys(calculadas).filter((hab) => calculadas[hab]))
-                        );
-                      }}
+                <div className="hoja5e-fila-salv-comp-dados">
+                  <div className="hoja5e-salvaciones-muerte hoja5e-con-helper">
+                    <button
+                      type="button"
+                      className="btn-helper-seccion"
+                      onClick={() => setHelperActivo("salvacionesMuerte")}
+                      title="Como funcionan las salvaciones contra muerte"
+                      aria-label="Ayuda sobre salvaciones contra muerte"
                     >
-                      {TRASFONDOS.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </label>
+                      ?
+                    </button>
+                    <div className="salv-muerte-fila">
+                      <span className="salv-muerte-etiqueta">ÉXITOS</span>
+                      <div className="salv-muerte-casillas" role="group" aria-label="Exitos en salvaciones contra muerte">
+                        {salvacionesMuerteExitos.map((marcado, idx) => (
+                          <button
+                            key={`exito-${idx}`}
+                            type="button"
+                            className={`salv-muerte-circulo exito ${marcado ? "marcado" : ""}`}
+                            aria-pressed={marcado}
+                            aria-label={`Exito ${idx + 1}`}
+                            onClick={() =>
+                              setSalvacionesMuerteExitos((prev) =>
+                                prev.map((v, i) => (i === idx ? !v : v))
+                              )
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div className="salv-muerte-fila">
+                      <span className="salv-muerte-etiqueta">FALLOS</span>
+                      <div className="salv-muerte-casillas" role="group" aria-label="Fallos en salvaciones contra muerte">
+                        {salvacionesMuerteFallos.map((marcado, idx) => (
+                          <button
+                            key={`fallo-${idx}`}
+                            type="button"
+                            className={`salv-muerte-circulo fallo ${marcado ? "marcado" : ""}`}
+                            aria-pressed={marcado}
+                            aria-label={`Fallo ${idx + 1}`}
+                            onClick={() =>
+                              setSalvacionesMuerteFallos((prev) =>
+                                prev.map((v, i) => (i === idx ? !v : v))
+                              )
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div className="salv-muerte-titulo">SALVACIONES CONTRA MUERTE</div>
+                  </div>
+
+                  <div className="hoja5e-tarjeta-bonif-comp hoja5e-con-helper">
+                    <button
+                      type="button"
+                      className="btn-helper-seccion"
+                      onClick={() => setHelperActivo("bonificadorCompetencia")}
+                      title="Como se calcula el bonificador por competencia"
+                      aria-label="Ayuda sobre bonificador por competencia"
+                    >
+                      ?
+                    </button>
+                    <span className="bonif-comp-circulo">{fmtMod(bonifComp)}</span>
+                    <span className="bonif-comp-texto">BONIFICADOR POR COMPETENCIA</span>
+                  </div>
+
+                  <div className="hoja5e-tarjeta-dados-golpe hoja5e-con-helper">
+                    <button
+                      type="button"
+                      className="btn-helper-seccion"
+                      onClick={() => setHelperActivo("dadosGolpe")}
+                      title="Como funcionan los dados de golpe"
+                      aria-label="Ayuda sobre dados de golpe"
+                    >
+                      ?
+                    </button>
+                    <div className="dados-golpe-total">
+                      <span>Total</span>
+                      <strong>{nivel}</strong>
+                    </div>
+                    <div className="dados-golpe-valor">d{dadoGolpe}</div>
+                    <div className="dados-golpe-titulo">DADOS DE GOLPE</div>
+                  </div>
                 </div>
 
                 <label className="hoja5e-campo-ancho">
