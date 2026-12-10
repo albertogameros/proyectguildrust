@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import HojaPersonajeDnd5e from "../lobby/HojaPersonajeDnd5e";
+import ModalCrearMapa from "../lobby/ModalCrearMapa";
 import ImagenProyecto, { guardarImagenProyecto, useSrcImagenProyecto } from "../componentes/ImagenProyecto";
 import VentanaFlotanteMovible from "./VentanaFlotanteMovible";
 import JuegoDados from "./JuegoDados";
+import { EFECTOS_VOZ_DM, useSesionTiempoReal } from "./useSesionTiempoReal";
 import "./ingame.scss";
 
 const ETAPAS = ["Prologo", "Narrador", "Mundo/Combate", "Epilogo"];
@@ -50,11 +52,15 @@ export default function SesionInGame({
   mapas = [],
   npcs = [],
   personajes = [],
+  onCrearMapa,
   onCerrarSesionCampania,
   onSalirSesion,
 }) {
   // Un DM tambien es jugador: solo controla como DM sus propias campanas
-  const esDm = perfil.rol === "director_juego" && campania.dm === perfil.nombre_usuario;
+  const esDm =
+    perfil.rol === "director_juego" &&
+    String(campania.dm || "").trim().toLowerCase() ===
+      String(perfil.nombre_usuario || "").trim().toLowerCase();
   const numeroSesionActual = Number(campania.sesion) || 1;
   const claveHistorial = `guild_historial_campania_${campania.id}`;
   const [indiceEtapa, setIndiceEtapa] = useState(0);
@@ -94,8 +100,19 @@ export default function SesionInGame({
   );
 
   // --- MUNDO / COMBATE: Mapa, zoom, pan, rotacion y fichas ---
+  const [mapasSesion, setMapasSesion] = useState(mapas);
+  const [modalCrearMapaAbierto, setModalCrearMapaAbierto] = useState(false);
+  const [mapaRemotoSync, setMapaRemotoSync] = useState(null);
   const [mapaSeleccionadoId, setMapaSeleccionadoId] = useState(mapas[0]?.id || "");
-  const mapaActual = mapas.find((m) => m.id === mapaSeleccionadoId) || mapas[0] || null;
+  useEffect(() => {
+    setMapasSesion(mapas);
+  }, [mapas]);
+  const mapaActual =
+    mapasSesion.find((m) => m.id === mapaSeleccionadoId) ||
+    (mapaRemotoSync && mapaRemotoSync.id === mapaSeleccionadoId ? mapaRemotoSync : null) ||
+    mapaRemotoSync ||
+    mapasSesion[0] ||
+    null;
   const [zoom, setZoom] = useState(1.0);
   const [rotacion, setRotacion] = useState(0);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -210,7 +227,441 @@ export default function SesionInGame({
     return () => window.clearTimeout(temporizador);
   }, [notificacionLoggeo]);
 
-  function registrarLog(autor, mensaje, tipo = "accion") {
+  const mesaActiva =
+    campania?.mesaActiva ||
+    (Array.isArray(campania?.mesas) && campania.mesas.length > 0 ? campania.mesas[0] : null);
+  const mesaActivaId =
+    campania?.mesaActivaId || mesaActiva?.identificador || mesaActiva?.id || "general";
+  const numeroMesaActiva = mesaActiva?.numero_mesa ?? mesaActiva?.numeroMesa ?? null;
+  const tituloMesaJuego = numeroMesaActiva ? `Mesa de juego #${numeroMesaActiva}` : "Mesa de juego";
+  const salaIdMesa = `mesa-${String(campania?.id || campania?.nombre || "guild").replace(/[^a-zA-Z0-9_-]/g, "")}-${String(mesaActivaId).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const [panelVozAbierto, setPanelVozAbierto] = useState(false);
+  const [menuFichaMapa, setMenuFichaMapa] = useState(null);
+  const [efectosMapaActivos, setEfectosMapaActivos] = useState([]);
+  const [sonidosMapaActivos, setSonidosMapaActivos] = useState([]);
+
+  function seleccionarYCargarMapa(idMapa) {
+    setMapaSeleccionadoId(idMapa);
+    setZoom(1.0);
+    setRotacion(0);
+    setPan({ x: 0, y: 0 });
+    const mapa = mapasSesion.find((m) => m.id === idMapa);
+    if (!mapa) return;
+
+    // Cargar NPCs configurados en el mapa (conservando fichas de jugadores)
+    const npcsDelMapa = Array.isArray(mapa.npcsEnMapa)
+      ? mapa.npcsEnMapa
+      : Array.isArray(mapa.npcs)
+        ? mapa.npcs
+        : [];
+    if (npcsDelMapa.length > 0) {
+      setFichasEscena((prev) => {
+        const soloJugadores = prev.filter((f) => f.tipo === "jugador");
+        const fichasNpcsMapa = npcsDelMapa.map((n, idx) => {
+          const refNpc = npcs.find((item) => item.id === n.npcId || item.id === n.id);
+          return {
+            id: n.id || `npc-mapa-${mapa.id}-${idx}`,
+            tipo: "npc",
+            nombre: n.nombre || refNpc?.nombre || `NPC ${idx + 1}`,
+            imagenUrl: n.imagenUrl || refNpc?.imagenUrl || "",
+            x: typeof n.x === "number" ? n.x : 35 + ((idx * 12) % 40),
+            y: typeof n.y === "number" ? n.y : 35 + Math.floor(idx / 4) * 14,
+            enEscena: true,
+            oculto: Boolean(n.oculto),
+            esTarget: false,
+            muerto: false,
+          };
+        });
+        return [...soloJugadores, ...fichasNpcsMapa];
+      });
+    }
+
+    // Cargar efectos ambientales y sonidos por defecto del mapa
+    setEfectosMapaActivos(Array.isArray(mapa.efectosAmbientales) ? mapa.efectosAmbientales : []);
+    setSonidosMapaActivos(
+      Array.isArray(mapa.sonidosAmbiente)
+        ? mapa.sonidosAmbiente
+        : Array.isArray(mapa.sonidos)
+          ? mapa.sonidos
+          : [],
+    );
+  }
+
+  function alternarEfectoMapa(efecto) {
+    setEfectosMapaActivos((prev) =>
+      prev.includes(efecto) ? prev.filter((e) => e !== efecto) : [...prev, efecto],
+    );
+  }
+
+  function alternarSonidoMapa(sonido) {
+    setSonidosMapaActivos((prev) =>
+      prev.includes(sonido) ? prev.filter((s) => s !== sonido) : [...prev, sonido],
+    );
+  }
+
+  function obtenerOpcionesRadialesFicha(ficha) {
+    if (!ficha) return [];
+    if (esDm && ficha.tipo === "npc") {
+      return [
+        {
+          id: "duplicar",
+          etiqueta: "Duplicar",
+          icono: "⧉",
+          onClick: () => {
+            const copia = {
+              ...ficha,
+              id: `npc-copia-${Date.now()}`,
+              x: Math.min(95, (ficha.x || 50) + 5),
+              y: Math.min(95, (ficha.y || 50) + 5),
+            };
+            setFichasEscena((prev) => [...prev, copia]);
+            registrarLog(perfil.nombre_usuario, `Duplico la ficha de ${ficha.nombre}.`, "accion");
+          },
+        },
+        {
+          id: "ocultar",
+          etiqueta: ficha.oculto ? "Mostrar" : "Ocultar",
+          icono: "👁",
+          onClick: () => {
+            setFichasEscena((prev) =>
+              prev.map((f) => (f.id === ficha.id ? { ...f, oculto: !f.oculto } : f)),
+            );
+          },
+        },
+        {
+          id: "centrar",
+          etiqueta: "Centrar",
+          icono: "◎",
+          onClick: () => {
+            setPan({ x: 0, y: 0 });
+            setZoom(1.25);
+          },
+        },
+        {
+          id: "agregar_objeto",
+          etiqueta: "Agregar objeto",
+          icono: "+",
+          onClick: () => {
+            registrarLog(perfil.nombre_usuario, `Agrego un objeto a ${ficha.nombre}.`, "accion");
+          },
+        },
+        {
+          id: "target",
+          etiqueta: ficha.esTarget ? "Quitar Target" : "Asignar Target",
+          icono: "⌖",
+          peligro: ficha.esTarget,
+          onClick: () => {
+            setFichasEscena((prev) =>
+              prev.map((f) => (f.id === ficha.id ? { ...f, esTarget: !f.esTarget } : f)),
+            );
+            registrarLog(
+              perfil.nombre_usuario,
+              `${ficha.esTarget ? "Quito objetivo de" : "Asigno como objetivo a"} ${ficha.nombre}.`,
+              "accion",
+            );
+          },
+        },
+        {
+          id: "muerte",
+          etiqueta: ficha.muerto ? "Revivir" : "Muerte",
+          icono: "☠",
+          peligro: true,
+          onClick: () => {
+            setFichasEscena((prev) =>
+              prev.map((f) => (f.id === ficha.id ? { ...f, muerto: !f.muerto } : f)),
+            );
+            registrarLog(
+              perfil.nombre_usuario,
+              `${ficha.nombre} ${ficha.muerto ? "vuelve al combate" : "ha caido (Muerte)"}.`,
+              "accion",
+            );
+          },
+        },
+      ];
+    }
+
+    if (esDm && ficha.tipo === "jugador") {
+      return [
+        {
+          id: "ver_hoja",
+          etiqueta: "Ver hoja",
+          icono: "👁",
+          onClick: () => setHojaAbierta(true),
+        },
+        {
+          id: "dar_objeto",
+          etiqueta: "Dar objeto/oro",
+          icono: "✋",
+          onClick: () => {
+            registrarLog(
+              perfil.nombre_usuario,
+              `Entrego objeto/oro a ${ficha.nombre}.`,
+              "accion",
+            );
+          },
+        },
+        {
+          id: "efecto",
+          etiqueta: "Generar efecto",
+          icono: "⚡",
+          onClick: () => {
+            registrarLog(
+              perfil.nombre_usuario,
+              `Aplico un efecto sobre ${ficha.nombre}.`,
+              "accion",
+            );
+          },
+        },
+        {
+          id: "atacar",
+          etiqueta: "Atacar",
+          icono: "⚔",
+          peligro: true,
+          onClick: () => {
+            registrarLog(
+              perfil.nombre_usuario,
+              `Lanza un ataque contra ${ficha.nombre}.`,
+              "accion",
+            );
+          },
+        },
+      ];
+    }
+
+    if (!esDm && ficha.tipo === "npc") {
+      return [
+        {
+          id: "atacar",
+          etiqueta: "Atacar",
+          icono: "⚔",
+          peligro: true,
+          onClick: () => {
+            registrarLog(
+              personajeActivo?.nombre || perfil.nombre_usuario,
+              `Ataca a ${ficha.nombre}.`,
+              "accion",
+            );
+          },
+        },
+        {
+          id: "dialogar",
+          etiqueta: "Dialogar",
+          icono: "💬",
+          onClick: () => setTextoHablaJugador(`@${ficha.nombre} `),
+        },
+        {
+          id: "tirada",
+          etiqueta: "Tirada de accion",
+          icono: "🎲",
+          onClick: () => {
+            const resultado = Math.floor(Math.random() * 20) + 1;
+            registrarLog(
+              personajeActivo?.nombre || perfil.nombre_usuario,
+              `Realiza tirada de accion sobre ${ficha.nombre}: 1d20 = ${resultado}.`,
+              "accion",
+            );
+          },
+        },
+      ];
+    }
+
+    // Jugador -> otro jugador
+    return [
+      {
+        id: "atacar",
+        etiqueta: "Atacar",
+        icono: "⚔",
+        peligro: true,
+        onClick: () => {
+          registrarLog(
+            personajeActivo?.nombre || perfil.nombre_usuario,
+            `Ataca a ${ficha.nombre}.`,
+            "accion",
+          );
+        },
+      },
+      {
+        id: "dar",
+        etiqueta: "Dar",
+        icono: "✋",
+        onClick: () => {
+          registrarLog(
+            personajeActivo?.nombre || perfil.nombre_usuario,
+            `Entrega un objeto o recurso a ${ficha.nombre}.`,
+            "accion",
+          );
+        },
+      },
+      {
+        id: "habilidad",
+        etiqueta: "Usar habilidad",
+        icono: "⚡",
+        onClick: () => {
+          registrarLog(
+            personajeActivo?.nombre || perfil.nombre_usuario,
+            `Usa una habilidad sobre ${ficha.nombre}.`,
+            "accion",
+          );
+        },
+      },
+    ];
+  }
+
+  const construirSnapshotMesa = () => ({
+    indiceEtapa,
+    diapositivas,
+    diapositivaActivaId,
+    efectoPrologo,
+    sonidoPrologo,
+    npcsEnEscenaIds,
+    npcHablanteId,
+    emocionesNpc,
+    escenografiaUrl,
+    escenografiaTipo,
+    dialogoPublicado,
+    narracionPublicada,
+    mapaSeleccionadoId,
+    mapaActivo: mapaActual
+      ? { id: mapaActual.id, nombre: mapaActual.nombre, imagenUrl: mapaActual.imagenUrl || "" }
+      : null,
+    fichasEscena,
+  });
+
+  const aplicarSnapshotMesa = (estado) => {
+    if (!estado || typeof estado !== "object") return;
+    if (typeof estado.indiceEtapa === "number") setIndiceEtapa(estado.indiceEtapa);
+    if (Array.isArray(estado.diapositivas)) setDiapositivas(estado.diapositivas);
+    if ("diapositivaActivaId" in estado) setDiapositivaActivaId(estado.diapositivaActivaId);
+    if (typeof estado.efectoPrologo === "string") setEfectoPrologo(estado.efectoPrologo);
+    if (typeof estado.sonidoPrologo === "string") setSonidoPrologo(estado.sonidoPrologo);
+    if (Array.isArray(estado.npcsEnEscenaIds)) setNpcsEnEscenaIds(estado.npcsEnEscenaIds);
+    if (typeof estado.npcHablanteId === "string") setNpcHablanteId(estado.npcHablanteId);
+    if (estado.emocionesNpc && typeof estado.emocionesNpc === "object") {
+      setEmocionesNpc(estado.emocionesNpc);
+    }
+    if (typeof estado.escenografiaUrl === "string") setEscenografiaUrl(estado.escenografiaUrl);
+    if (typeof estado.escenografiaTipo === "string") setEscenografiaTipo(estado.escenografiaTipo);
+    if ("dialogoPublicado" in estado) setDialogoPublicado(estado.dialogoPublicado);
+    if (typeof estado.narracionPublicada === "string") {
+      setNarracionPublicada(estado.narracionPublicada);
+    }
+    if (typeof estado.mapaSeleccionadoId === "string") {
+      setMapaSeleccionadoId(estado.mapaSeleccionadoId);
+    }
+    if (estado.mapaActivo && typeof estado.mapaActivo === "object") {
+      setMapaRemotoSync(estado.mapaActivo);
+    }
+    if (Array.isArray(estado.fichasEscena)) setFichasEscena(estado.fichasEscena);
+  };
+
+  const {
+    conectadoWs,
+    participantes,
+    enVoz,
+    silenciado,
+    efectoVoz,
+    setEfectoVoz,
+    errorVoz,
+    unirseAVoz,
+    salirDeVoz,
+    alternarSilencio,
+    enviarEvento,
+  } = useSesionTiempoReal({
+    salaId: salaIdMesa,
+    usuario: perfil?.nombre_usuario || "Aventurero",
+    esDm,
+    onEventoRemoto: (msg) => {
+      if (msg.tipo === "log_sesion" && msg.payload) {
+        registrarLog(
+          msg.payload.autor || msg.usuario || "Jugador",
+          msg.payload.mensaje || "",
+          msg.payload.tipo || "accion",
+          false,
+        );
+      } else if (msg.tipo === "solicitar_estado_mesa" && esDm) {
+        enviarEvento("estado_mesa_sync", construirSnapshotMesa(), msg.remitente);
+      } else if (msg.tipo === "estado_mesa_sync" && !esDm && msg.payload) {
+        aplicarSnapshotMesa(msg.payload);
+      } else if (msg.tipo === "ficha_jugador_unirse" && msg.payload?.id) {
+        setFichasEscena((prev) => {
+          const existe = prev.some((f) => f.id === msg.payload.id);
+          if (existe) {
+            return prev.map((f) =>
+              f.id === msg.payload.id
+                ? {
+                    ...f,
+                    nombre: msg.payload.nombre || f.nombre,
+                    imagenUrl: msg.payload.imagenUrl ?? f.imagenUrl,
+                    enEscena: true,
+                  }
+                : f,
+            );
+          }
+          const offset = (prev.length % 6) * 8;
+          return [
+            ...prev,
+            {
+              ...msg.payload,
+              x: msg.payload.x ?? 30 + offset,
+              y: msg.payload.y ?? 55,
+              enEscena: true,
+              oculto: false,
+            },
+          ];
+        });
+      } else if (msg.tipo === "ficha_mover" && msg.payload?.id) {
+        setFichasEscena((prev) =>
+          prev.map((f) =>
+            f.id === msg.payload.id ? { ...f, x: msg.payload.x, y: msg.payload.y } : f,
+          ),
+        );
+      }
+    },
+  });
+
+  // Al conectarse un jugador, solicita al DM el estado actual y anuncia su ficha de personaje en el mapa
+  useEffect(() => {
+    if (!esDm && conectadoWs) {
+      enviarEvento("solicitar_estado_mesa", {});
+      enviarEvento("ficha_jugador_unirse", {
+        id: `pj-usuario-${String(perfil?.nombre_usuario || "jugador").toLowerCase()}`,
+        tipo: "jugador",
+        propietario: perfil?.nombre_usuario || "Jugador",
+        nombre: personajeActivo?.nombre || perfil?.nombre_usuario || "Jugador",
+        imagenUrl: personajeActivo?.imagenUrl || "",
+        enEscena: true,
+        oculto: false,
+      });
+    }
+  }, [esDm, conectadoWs, enviarEvento, perfil?.nombre_usuario, personajeActivo?.nombre, personajeActivo?.imagenUrl]);
+
+  // Cuando el DM modifica cualquier elemento de la mesa, lo sincroniza en tiempo real
+  useEffect(() => {
+    if (!esDm || !conectadoWs) return;
+    enviarEvento("estado_mesa_sync", construirSnapshotMesa());
+  }, [
+    esDm,
+    conectadoWs,
+    indiceEtapa,
+    diapositivas,
+    diapositivaActivaId,
+    efectoPrologo,
+    sonidoPrologo,
+    npcsEnEscenaIds,
+    npcHablanteId,
+    emocionesNpc,
+    escenografiaUrl,
+    escenografiaTipo,
+    dialogoPublicado,
+    narracionPublicada,
+    mapaSeleccionadoId,
+    mapaActual,
+    fichasEscena,
+    enviarEvento,
+  ]);
+
+  function registrarLog(autor, mensaje, tipo = "accion", difundir = true) {
     const hora = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -227,6 +678,9 @@ export default function SesionInGame({
       },
       ...prev,
     ]);
+    if (difundir) {
+      enviarEvento("log_sesion", { autor, mensaje, tipo });
+    }
   }
 
   const lienzoRef = useRef(null);
@@ -346,15 +800,14 @@ export default function SesionInGame({
   function moverEnMapa(evento) {
     if (fichaArrastrada && lienzoRef.current) {
       const rect = lienzoRef.current.getBoundingClientRect();
-      const x = Math.max(2, Math.min(98, ((evento.clientX - rect.left) / rect.width) * 100));
-      const y = Math.max(4, Math.min(96, ((evento.clientY - rect.top) / rect.height) * 100));
+      const x = Number(Math.max(2, Math.min(98, ((evento.clientX - rect.left) / rect.width) * 100)).toFixed(1));
+      const y = Number(Math.max(4, Math.min(96, ((evento.clientY - rect.top) / rect.height) * 100)).toFixed(1));
       setFichasEscena((prev) =>
-        prev.map((f) =>
-          f.id === fichaArrastrada
-            ? { ...f, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) }
-            : f
-        )
+        prev.map((f) => (f.id === fichaArrastrada ? { ...f, x, y } : f))
       );
+      if (!esDm) {
+        enviarEvento("ficha_mover", { id: fichaArrastrada, x, y });
+      }
       return;
     }
     if (!arrastrandoMapa || !inicioPanRef.current) return;
@@ -1075,6 +1528,8 @@ export default function SesionInGame({
                           key={ficha.id}
                           className={`ficha-npc-mapa ${ficha.oculto ? "oculto" : ""} ${
                             ficha.tipo === "jugador" ? "ficha-jugador-ingame" : ""
+                          } ${ficha.esTarget ? "ficha-target-activo" : ""} ${
+                            ficha.muerto ? "ficha-muerta" : ""
                           }`}
                           style={{
                             left: `${ficha.x}%`,
@@ -1086,10 +1541,19 @@ export default function SesionInGame({
                             e.stopPropagation();
                             setFichaArrastrada(ficha.id);
                           }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setMenuFichaMapa({
+                              ficha,
+                              x: Math.min(e.clientX, window.innerWidth - 220),
+                              y: Math.min(e.clientY, window.innerHeight - 160),
+                            });
+                          }}
                           title={
                             puedeMover
-                              ? `${ficha.nombre} (arrastra para mover)`
-                              : `${ficha.nombre} (solo el DM o su dueno puede moverlo)`
+                              ? `${ficha.nombre} (arrastra para mover · clic derecho: opciones)`
+                              : `${ficha.nombre} (clic derecho: opciones)`
                           }
                         >
                           <span className="ficha-npc-nombre">{ficha.nombre}</span>
@@ -1111,6 +1575,80 @@ export default function SesionInGame({
             {/* Area fuera del mapa exclusiva para el DM: sacar / meter NPCs sin eliminarlos */}
             {esDm && (
               <aside className="mundo-zona-fuera-dm">
+                <div className="mundo-panel-mapas-dm">
+                  <h4>Mapas de la campania</h4>
+                  <label className="mundo-selector-mapa-label">
+                    <select
+                      className="mundo-select-mapa"
+                      value={mapaActual?.id || ""}
+                      onChange={(e) => seleccionarYCargarMapa(e.target.value)}
+                    >
+                      {mapasSesion.length === 0 ? (
+                        <option value="">Sin mapas creados</option>
+                      ) : (
+                        mapasSesion.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.nombre || "Mapa sin nombre"}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="boton-dorado"
+                    style={{ width: "100%", marginTop: "8px", marginBottom: "12px" }}
+                    onClick={() => setModalCrearMapaAbierto(true)}
+                  >
+                    + Crear mapa
+                  </button>
+
+                  {Array.isArray(mapaActual?.efectosAmbientales) &&
+                    mapaActual.efectosAmbientales.length > 0 && (
+                      <div className="mundo-subbloque-dm">
+                        <small className="mundo-subtitulo-dm">Efectos ambientales</small>
+                        <div className="mundo-botones-grid">
+                          {mapaActual.efectosAmbientales.map((ef) => (
+                            <button
+                              key={ef}
+                              type="button"
+                              className={`camp-chip ${efectosMapaActivos.includes(ef) ? "activo" : ""}`}
+                              onClick={() => alternarEfectoMapa(ef)}
+                            >
+                              {ef}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {(() => {
+                    const listaSonidos = Array.isArray(mapaActual?.sonidosAmbiente)
+                      ? mapaActual.sonidosAmbiente
+                      : Array.isArray(mapaActual?.sonidos)
+                        ? mapaActual.sonidos
+                        : [];
+                    if (listaSonidos.length === 0) return null;
+                    return (
+                      <div className="mundo-subbloque-dm">
+                        <small className="mundo-subtitulo-dm">Efectos de sonido</small>
+                        <div className="mundo-botones-grid">
+                          {listaSonidos.map((son) => (
+                            <button
+                              key={son}
+                              type="button"
+                              className={`camp-chip ${sonidosMapaActivos.includes(son) ? "activo" : ""}`}
+                              onClick={() => alternarSonidoMapa(son)}
+                            >
+                              🔊 {son}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
                 <h4>Area fuera del mapa (Solo DM)</h4>
                 <small>Saca o devuelve NPCs a la escena sin eliminarlos.</small>
                 <ul>
@@ -1199,6 +1737,92 @@ export default function SesionInGame({
       <footer className="ingame-barra-inferior">
         <div className="barra-inferior-info">
           <span className="barra-pj-badge">{personajeActivo.nombre}</span>
+          {/* Chat de Voz (WebRTC) y Sincronizacion en Tiempo Real integrado en la barra inferior */}
+          <div className="chat-voz-widget" aria-label="Chat de voz y conexion en tiempo real">
+            {panelVozAbierto && (
+              <div className="chat-voz-panel">
+                <header className="chat-voz-cabecera">
+                  <div>
+                    <strong>{tituloMesaJuego} · Voz</strong>
+                    <small className={conectadoWs ? "estado-ok" : "estado-espera"}>
+                      {conectadoWs ? "● Sincronizado en vivo" : "○ Reconectando..."}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="chat-voz-cerrar"
+                    onClick={() => setPanelVozAbierto(false)}
+                    aria-label="Ocultar panel de voz"
+                  >
+                    ✕
+                  </button>
+                </header>
+
+                <div className="chat-voz-participantes">
+                  <div className="chat-voz-participante propio">
+                    <span>
+                      {perfil?.nombre_usuario} {esDm ? "(DM)" : ""}
+                    </span>
+                    <small>{enVoz ? (silenciado ? "Silenciado" : "Hablando / Activo") : "Sin voz"}</small>
+                  </div>
+                  {participantes.map((p) => (
+                    <div className="chat-voz-participante" key={p.peerId}>
+                      <span>
+                        {p.usuario} {p.esDm ? "(DM)" : ""}
+                      </span>
+                      <small>{p.enVoz ? (p.silenciado ? "Silenciado" : "En voz") : "En sala"}</small>
+                    </div>
+                  ))}
+                </div>
+
+                {esDm && (
+                  <label className="chat-voz-efectos-dm">
+                    <span>Efectos de voz del DM</span>
+                    <select value={efectoVoz} onChange={(e) => setEfectoVoz(e.target.value)}>
+                      {EFECTOS_VOZ_DM.map((ef) => (
+                        <option key={ef.id} value={ef.id} disabled={ef.deshabilitado}>
+                          {ef.etiqueta}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {errorVoz && <p className="chat-voz-error">{errorVoz}</p>}
+              </div>
+            )}
+
+            <div className="chat-voz-barra">
+              <button
+                type="button"
+                className="chat-voz-btn-estado"
+                onClick={() => setPanelVozAbierto((v) => !v)}
+                title="Ver participantes y chat de voz"
+              >
+                <span className={`punto-ws ${conectadoWs ? "activo" : ""}`} />
+                <span>{tituloMesaJuego} ({participantes.length + 1})</span>
+              </button>
+
+              {!enVoz ? (
+                <button type="button" className="chat-voz-btn-unirse" onClick={unirseAVoz}>
+                  Unirse a voz
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`chat-voz-btn-micro ${silenciado ? "silenciado" : ""}`}
+                    onClick={alternarSilencio}
+                  >
+                    {silenciado ? "Activar micro" : "Silenciar"}
+                  </button>
+                  <button type="button" className="chat-voz-btn-salir" onClick={salirDeVoz}>
+                    Colgar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <form className="barra-habla-form" onSubmit={enviarHablaJugador}>
@@ -1306,6 +1930,82 @@ export default function SesionInGame({
 
       {/* Juego de dados flotante en esquina inferior derecha */}
       <JuegoDados esDm={esDm} />
+
+      {/* Modal de creacion rapida de mapa desde Mundo/Combate (Solo DM) */}
+      {modalCrearMapaAbierto && esDm && (
+        <ModalCrearMapa
+          campanias={[campania]}
+          npcsDisponibles={npcs}
+          onGuardar={async (datosMapa) => {
+            const nuevoId = datosMapa.id || `mapas-${Date.now()}`;
+            const mapaConCampania = {
+              ...datosMapa,
+              id: nuevoId,
+              campania: datosMapa.campania || campania.nombre,
+            };
+            if (typeof onCrearMapa === "function") {
+              await onCrearMapa(mapaConCampania);
+            }
+            setMapasSesion((prev) => [
+              mapaConCampania,
+              ...prev.filter((m) => m.id !== nuevoId),
+            ]);
+            setMapaSeleccionadoId(nuevoId);
+            setZoom(1.0);
+            setRotacion(0);
+            setPan({ x: 0, y: 0 });
+            setModalCrearMapaAbierto(false);
+          }}
+          onCerrar={() => setModalCrearMapaAbierto(false)}
+        />
+      )}
+
+      {/* Menu radial con clic derecho sobre cualquier ficha (jugadores o NPCs) */}
+      {menuFichaMapa && (() => {
+        const opcionesRadiales = obtenerOpcionesRadialesFicha(menuFichaMapa.ficha);
+        const radio = 64;
+        return (
+          <div
+            className="menu-radial-ingame-fondo"
+            onClick={() => setMenuFichaMapa(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenuFichaMapa(null);
+            }}
+          >
+            <div
+              className="menu-radial-ingame"
+              style={{ left: `${menuFichaMapa.x}px`, top: `${menuFichaMapa.y}px` }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="menu-radial-ingame-centro" title={menuFichaMapa.ficha.nombre}>
+                <span>{menuFichaMapa.ficha.nombre.slice(0, 2).toUpperCase()}</span>
+              </div>
+              {opcionesRadiales.map((op, idx) => {
+                const angulo = (2 * Math.PI * idx) / opcionesRadiales.length - Math.PI / 2;
+                const dx = Math.round(Math.cos(angulo) * radio);
+                const dy = Math.round(Math.sin(angulo) * radio);
+                return (
+                  <button
+                    key={op.id}
+                    type="button"
+                    className={`menu-radial-ingame-btn ${op.peligro ? "peligro" : ""}`}
+                    style={{ transform: `translate(${dx}px, ${dy}px)` }}
+                    title={op.etiqueta}
+                    aria-label={op.etiqueta}
+                    onClick={() => {
+                      op.onClick();
+                      setMenuFichaMapa(null);
+                    }}
+                  >
+                    <span className="radial-icono">{op.icono}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Hoja de personaje completa (envia solicitud al DM al guardar) */}
       {hojaAbierta && (

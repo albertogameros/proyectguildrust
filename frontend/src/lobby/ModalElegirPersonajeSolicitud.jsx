@@ -62,7 +62,7 @@ export default function ModalElegirPersonajeSolicitud({
           {!tienePersonajesHistoria && personajesUsuario.length > 0 ? (
             <div className="modal-personaje-sol-rejilla">
               {personajesUsuario.map((pj) => {
-                const imagen = pj.retrato || pj.imagen || "";
+                const imagen = pj.imagenUrl || pj.retrato || pj.imagen || "";
                 return (
                   <button
                     key={pj.id}

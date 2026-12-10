@@ -8,7 +8,11 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     proxy: {
-      "/api": "http://127.0.0.1:1421",
+      "/api": {
+        target: "http://127.0.0.1:1421",
+        changeOrigin: true,
+        ws: true,
+      },
     },
     watch: {
       ignored: ["**/*.stl", "**/*.obj"],

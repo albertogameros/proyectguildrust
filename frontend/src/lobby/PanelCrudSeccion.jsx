@@ -5,7 +5,7 @@ import ImagenProyecto from "../componentes/ImagenProyecto";
 import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
 import { exportarHojaPersonajePdf55e } from "./exportarHojaPdf55e";
 import ModalCrearCampania from "./ModalCrearCampania";
-import ModalGestionMesas from "./modalgestionmesas";
+import ModalGestionMesas from "./ModalGestionMesas";
 import ModalGestionSolicitudes from "./modalgestionsolicitudes";
 import ModalCrearMapa from "./ModalCrearMapa";
 import ModalCrearNpc from "./ModalCrearNpc";
@@ -1238,8 +1238,8 @@ export default function PanelCrudSeccion({
       {campaniaMesas && (
         <ModalGestionMesas
           campania={campaniaMesas}
-          onGuardarMesas={(campaniaObjetivo, mesasActualizadas) => {
-            onGuardar({ ...campaniaObjetivo, mesas: mesasActualizadas }, campaniaObjetivo.id);
+          onGuardarMesas={(mesasActualizadas) => {
+            onGuardar({ ...campaniaMesas, mesas: mesasActualizadas }, campaniaMesas.id);
           }}
           onCerrar={() => setCampaniaMesas(null)}
         />

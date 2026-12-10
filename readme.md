@@ -73,6 +73,14 @@ La aplicacion no respalda ni sincroniza `assets/imagenes/`. Cada usuario es resp
 
 React, Vite, Sass y Tauri se distribuyen bajo licencias MIT o Apache-2.0 en sus componentes principales. El arbol transitivo puede contener licencias adicionales; revisalo antes de distribuir paquetes. Aun no se ha instalado ninguna dependencia.
 
+## Reglas InGame
+
+- **Gestion de partidas:** El modulo InGame representa el espacio central para dirigir y jugar las sesiones de campana.
+- **Sincronizacion en tiempo real:** Todo lo que se realice dentro de una sesion InGame estara sincronizado en tiempo real entre el DM y todos los jugadores conectados.
+- **Herramientas narrativas para el DM:** El objetivo principal es brindarle al DM herramientas narrativas flexibles para contar y dirigir su historia a su manera (mapas, escenas, NPCs, efectos, dados y control de mesa).
+- **Chat de voz integrado:** Dentro de InGame existira un chat de voz que permitira a los usuarios comunicarse entre si durante la partida.
+- **Efectos de voz para el DM (futuro):** La arquitectura del chat de voz contemplara la integracion futura de un panel de efectos de voz exclusivo para el DM.
+
 ## Pendientes (Arquitectura de servidor privado del DM)
 
 - [ ] **Servidor HTTP y WebSocket embebido en Rust:** levantar un mini servicio en `0.0.0.0:<puerto>` al iniciar el alojamiento desde la app del DM para servir la interfaz compilada (`dist/`) y los recursos de campana (`assets/`) a navegadores web, junto con un canal WebSocket para sincronizar en tiempo real tiradas de dados, mapas, fichas, dialogos de NPCs y eventos de sesion.

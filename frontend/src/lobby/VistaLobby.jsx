@@ -155,6 +155,7 @@ export default function VistaLobby({
   const esDm = perfil.rol === "director_juego";
   const [datos, setDatos] = useState(() => cargarDatosLocales(perfil));
   const datosPreviosRef = useRef(null);
+  const wsLobbyRef = useRef(null);
   const [seccionActiva, setSeccionActiva] = useState("lobby");
   const [seccionVisible, setSeccionVisible] = useState("lobby");
   const [enDesplazamiento3d, setEnDesplazamiento3d] = useState(false);
@@ -796,11 +797,76 @@ export default function VistaLobby({
 
   const [modalElegirMesaIniciar, setModalElegirMesaIniciar] = useState(null);
 
+  // Sincronizacion en tiempo real del tablon de campanias (inicio/cierre de mesas por el DM)
+  useEffect(() => {
+    if (!import.meta.env.DEV && !isTauri()) return undefined;
+    let desmontado = false;
+    let reconectarTimer = null;
+
+    function conectarLobby() {
+      if (desmontado) return;
+      const urlWs = import.meta.env.DEV
+        ? "ws://127.0.0.1:1421/api/ws/lobby"
+        : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/api/ws/lobby`;
+      const ws = new WebSocket(urlWs);
+      wsLobbyRef.current = ws;
+
+      ws.onmessage = (evento) => {
+        try {
+          const msg = JSON.parse(evento.data);
+          if (msg?.tipo === "campania_estado_actualizado" && msg.campania?.id) {
+            setDatos((anterior) => ({
+              ...anterior,
+              campanias: (anterior.campanias || []).map((c) =>
+                String(c.id) === String(msg.campania.id) ? { ...c, ...msg.campania } : c,
+              ),
+            }));
+          }
+        } catch {
+          // Ignorar mensajes no JSON
+        }
+      };
+
+      ws.onclose = () => {
+        if (!desmontado) {
+          reconectarTimer = window.setTimeout(conectarLobby, 3000);
+        }
+      };
+      ws.onerror = () => ws.close();
+    }
+
+    conectarLobby();
+    return () => {
+      desmontado = true;
+      window.clearTimeout(reconectarTimer);
+      wsLobbyRef.current?.close();
+    };
+  }, []);
+
+  function difundirEstadoCampaniaLobby(campaniaActualizada) {
+    const ws = wsLobbyRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(
+        JSON.stringify({
+          tipo: "campania_estado_actualizado",
+          campania: {
+            id: campaniaActualizada.id,
+            estado: campaniaActualizada.estado,
+            sesion: campaniaActualizada.sesion,
+            mesaActivaId: campaniaActualizada.mesaActivaId ?? null,
+            mesaActiva: campaniaActualizada.mesaActiva ?? null,
+          },
+        }),
+      );
+    }
+  }
+
   function confirmarIniciarMesa(campania, mesaElegida) {
+    const mesaId = mesaElegida?.identificador || mesaElegida?.id || null;
     const actualizada = {
       ...campania,
       estado: "INICIADA",
-      mesaActivaId: mesaElegida?.id || null,
+      mesaActivaId: mesaId,
       mesaActiva: mesaElegida || null,
     };
     setDatos((anterior) => ({
@@ -809,6 +875,7 @@ export default function VistaLobby({
         c.id === campania.id ? actualizada : c
       ),
     }));
+    difundirEstadoCampaniaLobby(actualizada);
     setModalElegirMesaIniciar(null);
     setSesionActivaCampania(actualizada);
   }
@@ -823,14 +890,24 @@ export default function VistaLobby({
   }
 
   function finalizarSesionCampania(idCampania) {
-    setDatos((anterior) => ({
-      ...anterior,
-      campanias: anterior.campanias.map((c) =>
-        c.id === idCampania
-          ? { ...c, sesion: (Number(c.sesion) || 1) + 1, estado: "EN ESPERA" }
-          : c
-      ),
-    }));
+    setDatos((anterior) => {
+      let actualizadaParaDifusion = null;
+      const campanias = anterior.campanias.map((c) => {
+        if (c.id !== idCampania) return c;
+        actualizadaParaDifusion = {
+          ...c,
+          sesion: (Number(c.sesion) || 1) + 1,
+          estado: "EN ESPERA",
+          mesaActivaId: null,
+          mesaActiva: null,
+        };
+        return actualizadaParaDifusion;
+      });
+      if (actualizadaParaDifusion) {
+        difundirEstadoCampaniaLobby(actualizadaParaDifusion);
+      }
+      return { ...anterior, campanias };
+    });
   }
 
   function guardarMesasCampania(idCampania, mesasActualizadas) {
@@ -890,7 +967,8 @@ export default function VistaLobby({
 
   function confirmarSolicitudConPersonaje(campania, personajeElegido, modoEdicion) {
     const nombrePersonaje = personajeElegido?.nombre || "";
-    const imagenPersonaje = personajeElegido?.retrato || personajeElegido?.imagen || "";
+    const imagenPersonaje =
+      personajeElegido?.imagenUrl || personajeElegido?.retrato || personajeElegido?.imagen || "";
     const personajeId = personajeElegido?.id ?? null;
 
     setDatos((anterior) => ({
@@ -998,6 +1076,7 @@ export default function VistaLobby({
           (n) => !n.campania || n.campania === sesionActivaCampania.nombre
         )}
         personajes={datos.personajes || []}
+        onCrearMapa={(datosMapa) => guardarRegistro("mapas", datosMapa, null)}
         onCerrarSesionCampania={() => finalizarSesionCampania(sesionActivaCampania.id)}
         onSalirSesion={() => setSesionActivaCampania(null)}
       />
@@ -1511,7 +1590,9 @@ export default function VistaLobby({
                             onClick={() => setSesionActivaCampania(campania)}
                           >
                             {campania.estado === "INICIADA" || campania.estado === "On air"
-                              ? "Entrar en mision"
+                              ? campania.mesaActiva
+                                ? `Entrar a Mesa #${campania.mesaActiva.numero_mesa ?? campania.mesaActiva.numeroMesa ?? 1}`
+                                : "Entrar a Mesa de juego"
                               : "Esperando al DM..."}
                           </button>
                           <button
