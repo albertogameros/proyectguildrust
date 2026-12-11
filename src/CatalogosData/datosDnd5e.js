@@ -1,45 +1,111 @@
-import catalogoRazasDnd from "../../../src/CatalogoRazasDND.json";
-import catalogoClasesDnd from "../../../src/CatalogoClasesDND.json";
+import catalogoRazasDnd from "./CatalogoRazasDND";
+import catalogoClasesDnd from "./CatalogoClasesDND";
+import { TRASFONDOS_CATALOGO } from "./CatalogoTrasfondos";
+
+const ICONOS_RAZAS_GLOB = import.meta.glob("/assets/img/Icons/races/*.svg", {
+  eager: true,
+  import: "default",
+});
+const ICONOS_CLASES_GLOB = import.meta.glob("/assets/img/Icons/classes/*.svg", {
+  eager: true,
+  import: "default",
+});
+const ICONOS_SUBCLASES_GLOB = import.meta.glob("/assets/img/Icons/subclasses/*.svg", {
+  eager: true,
+  import: "default",
+});
+const ICONOS_ALINEAMIENTOS_GLOB = import.meta.glob("/assets/img/Icons/alignments/*.svg", {
+  eager: true,
+  import: "default",
+});
+const ICONOS_TRASFONDOS_GLOB = import.meta.glob("/assets/img/Icons/backgrounds/*.svg", {
+  eager: true,
+  import: "default",
+});
+
+function indexarIconosGlob(globObj) {
+  return Object.fromEntries(
+    Object.entries(globObj).map(([ruta, url]) => {
+      const nombre = ruta.split("/").pop().replace(/\.svg$/i, "").toLowerCase();
+      return [nombre, url];
+    }),
+  );
+}
+
+const ICONOS_RAZAS_POR_CLAVE = indexarIconosGlob(ICONOS_RAZAS_GLOB);
+const ICONOS_CLASES_POR_CLAVE = indexarIconosGlob(ICONOS_CLASES_GLOB);
+const ICONOS_SUBCLASES_POR_CLAVE = indexarIconosGlob(ICONOS_SUBCLASES_GLOB);
+const ICONOS_ALINEAMIENTOS_POR_CLAVE = indexarIconosGlob(ICONOS_ALINEAMIENTOS_GLOB);
+const ICONOS_TRASFONDOS_POR_CLAVE = indexarIconosGlob(ICONOS_TRASFONDOS_GLOB);
+
+export const SIGLAS_ATRIBUTOS = ["fue", "des", "con", "int", "sab", "car"];
+
+export const CLAVE_A_SIGLA = {
+  fuerza: "fue",
+  destreza: "des",
+  constitucion: "con",
+  inteligencia: "int",
+  sabiduria: "sab",
+  carisma: "car",
+};
+
+export const SIGLA_A_CLAVE = {
+  fue: "fuerza",
+  des: "destreza",
+  con: "constitucion",
+  int: "inteligencia",
+  sab: "sabiduria",
+  car: "carisma",
+};
 
 export const ATRIBUTOS = [
-  { clave: "fuerza", sigla: "FUE", nombre: "Fuerza" },
-  { clave: "destreza", sigla: "DES", nombre: "Destreza" },
-  { clave: "constitucion", sigla: "CON", nombre: "Constitucion" },
-  { clave: "inteligencia", sigla: "INT", nombre: "Inteligencia" },
-  { clave: "sabiduria", sigla: "SAB", nombre: "Sabiduria" },
-  { clave: "carisma", sigla: "CAR", nombre: "Carisma" },
+  { clave: "fuerza", siglaMin: "fue", sigla: "FUE", nombre: "Fuerza" },
+  { clave: "destreza", siglaMin: "des", sigla: "DES", nombre: "Destreza" },
+  { clave: "constitucion", siglaMin: "con", sigla: "CON", nombre: "Constitucion" },
+  { clave: "inteligencia", siglaMin: "int", sigla: "INT", nombre: "Inteligencia" },
+  { clave: "sabiduria", siglaMin: "sab", sigla: "SAB", nombre: "Sabiduria" },
+  { clave: "carisma", siglaMin: "car", sigla: "CAR", nombre: "Carisma" },
 ];
 
 export const ALINEAMIENTOS = [
   "Legal Bueno",
   "Neutral Bueno",
-  "Caotico Bueno",
+  "Caótico Bueno",
   "Legal Neutral",
   "Neutral",
-  "Caotico Neutral",
+  "Caótico Neutral",
   "Legal Malvado",
   "Neutral Malvado",
-  "Caotico Malvado",
+  "Caótico Malvado",
 ];
 
-export const TRASFONDOS = [
-  "Heroe del Pueblo",
-  "Acolito",
-  "Criminal",
-  "Noble",
-  "Sabio",
-  "Soldado",
-  "Forastero",
-  "Artesano del Gremio",
-];
+export const DESCRIPCIONES_ALINEAMIENTO = {
+  "Legal Bueno": "Actúa con compasión, honor y respeto por las leyes justas y el orden social.",
+  "Neutral Bueno": "Hace lo mejor que puede por ayudar a los demás sin aferrarse rígidamente a las leyes ni al caos.",
+  "Caótico Bueno": "Sigue su propia conciencia y valora la libertad individual por encima de las normas impuestas.",
+  "Legal Neutral": "Se guía por el orden, la tradición, un código personal o la ley por encima del bien o el mal.",
+  Neutral: "Busca el equilibrio o evita tomar bandos morales extremos, actuando según la situación.",
+  "Caótico Neutral": "Prioriza su libertad personal e impulsos, evitando ataduras y reglas sin buscar hacer daño.",
+  "Legal Malvado": "Persigue sus intereses con método y disciplina dentro de un sistema de reglas o jerarquía.",
+  "Neutral Malvado": "Actúa por puro beneficio propio sin remordimientos ni lealtad hacia el orden o el caos.",
+  "Caótico Malvado": "Se deja llevar por la codicia, el odio o el deseo de destrucción sin respetar ninguna norma.",
+};
+
+export const TRASFONDOS = TRASFONDOS_CATALOGO.map((t) => t.nombre);
 
 const MAPA_CLAVES_ATRIBUTO = {
   fuerza: "fuerza",
+  fue: "fuerza",
   destreza: "destreza",
+  des: "destreza",
   constitucion: "constitucion",
+  con: "constitucion",
   inteligencia: "inteligencia",
+  int: "inteligencia",
   sabiduria: "sabiduria",
+  sab: "sabiduria",
   carisma: "carisma",
+  car: "carisma",
 };
 
 const SIGLA_POR_CLAVE = {
@@ -59,11 +125,77 @@ function normalizarClaveAtributo(texto) {
     .toLowerCase();
 }
 
+export function normalizarSiglaAtributo(texto) {
+  const norm = normalizarClaveAtributo(texto);
+  const clave = MAPA_CLAVES_ATRIBUTO[norm];
+  return clave ? CLAVE_A_SIGLA[clave] : null;
+}
+
+function generarIdCatalogo(nombre) {
+  return normalizarClaveAtributo(nombre)
+    .replace(/\([^)]*\)/g, "")
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function resolverIconoRaza(nombreRaza) {
+  const norm = normalizarClaveAtributo(nombreRaza);
+  if (norm.includes("tiefling") || norm.includes("tiflin")) return ICONOS_RAZAS_POR_CLAVE.tiflin;
+  if (norm.includes("cambiante") || norm.includes("cambiaformas") || norm.includes("shifter")) {
+    return ICONOS_RAZAS_POR_CLAVE.cambiaformas;
+  }
+  if (norm.includes("draconido")) return ICONOS_RAZAS_POR_CLAVE.draconido;
+  if (norm.includes("semielfo")) return ICONOS_RAZAS_POR_CLAVE.semielfo;
+  if (norm.includes("semiorco")) return ICONOS_RAZAS_POR_CLAVE.semiorco;
+  if (norm.includes("hobgoblin")) return ICONOS_RAZAS_POR_CLAVE.hobgoblin;
+  if (norm.includes("yuan")) return ICONOS_RAZAS_POR_CLAVE.yuan_ti;
+  if (norm.includes("elfo") || norm.includes("eladrin") || norm.includes("shadar")) {
+    return ICONOS_RAZAS_POR_CLAVE.elfo;
+  }
+  if (norm.includes("gnomo") || norm.includes("autognomo")) return ICONOS_RAZAS_POR_CLAVE.gnomo;
+  if (norm.includes("bugbear")) return ICONOS_RAZAS_POR_CLAVE.bugbear;
+  if (norm.includes("mediano") || norm.includes("kender")) return ICONOS_RAZAS_POR_CLAVE.mediano;
+  if (norm.includes("gith")) return ICONOS_RAZAS_POR_CLAVE.gith;
+  if (norm.includes("tortuga")) return ICONOS_RAZAS_POR_CLAVE.tortuga;
+  if (norm.includes("triton")) return ICONOS_RAZAS_POR_CLAVE.triton;
+  const idBase = generarIdCatalogo(nombreRaza);
+  return ICONOS_RAZAS_POR_CLAVE[idBase] || ICONOS_RAZAS_POR_CLAVE.humano || "";
+}
+
+export function resolverIconoClase(nombreClase) {
+  const id = generarIdCatalogo(nombreClase);
+  return ICONOS_CLASES_POR_CLAVE[id] || "";
+}
+
+export function resolverIconoSubclase(nombreSubclase) {
+  const id = generarIdCatalogo(nombreSubclase);
+  return ICONOS_SUBCLASES_POR_CLAVE[id] || "";
+}
+
+export function resolverIconoAlineamiento(nombreAlineamiento) {
+  const id = generarIdCatalogo(nombreAlineamiento);
+  return ICONOS_ALINEAMIENTOS_POR_CLAVE[id] || ICONOS_ALINEAMIENTOS_POR_CLAVE.neutral || "";
+}
+
+export function resolverIconoTrasfondo(nombreOIdTrasfondo) {
+  const match = TRASFONDOS_CATALOGO.find(
+    (t) =>
+      t.id === nombreOIdTrasfondo ||
+      normalizarClaveAtributo(t.nombre) === normalizarClaveAtributo(nombreOIdTrasfondo),
+  );
+  const id = match ? match.id : generarIdCatalogo(nombreOIdTrasfondo);
+  return ICONOS_TRASFONDOS_POR_CLAVE[id] || "";
+}
+
 function construirCatalogoRazas() {
-  const resultado = {};
+  const porNombre = {};
+  const porId = {};
+  const lista = [];
 
   for (const raza of catalogoRazasDnd.razas || []) {
     const bonos = {};
+    const bonosSiglas = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
     const clasico = raza.atributos?.clasico;
 
     if (clasico && typeof clasico === "object") {
@@ -73,19 +205,23 @@ function construirCatalogoRazas() {
         if (!Number.isFinite(numero) || numero === 0) continue;
 
         if (normalizada === "todos") {
-          for (const k of Object.values(MAPA_CLAVES_ATRIBUTO)) {
+          for (const sigla of SIGLAS_ATRIBUTOS) {
+            const k = SIGLA_A_CLAVE[sigla];
             bonos[k] = (bonos[k] || 0) + numero;
+            bonosSiglas[sigla] += numero;
           }
         } else if (MAPA_CLAVES_ATRIBUTO[normalizada]) {
           const destino = MAPA_CLAVES_ATRIBUTO[normalizada];
+          const sigla = CLAVE_A_SIGLA[destino];
           bonos[destino] = (bonos[destino] || 0) + numero;
+          bonosSiglas[sigla] += numero;
         }
       }
     }
 
     const est = raza.estadisticas || {};
-    const partesBonos = Object.entries(bonos).map(
-      ([k, v]) => `${SIGLA_POR_CLAVE[k]} +${v}`
+    const partesBonos = SIGLAS_ATRIBUTOS.filter((s) => bonosSiglas[s] !== 0).map(
+      (s) => `${s.toUpperCase()} +${bonosSiglas[s]}`,
     );
     const textoBonos =
       partesBonos.length > 0
@@ -110,11 +246,17 @@ function construirCatalogoRazas() {
       .filter(Boolean)
       .join(" · ");
 
-    resultado[raza.nombre] = {
+    const id = generarIdCatalogo(raza.nombre);
+    const registro = {
+      id,
       nombre: raza.nombre,
+      icono: resolverIconoRaza(raza.nombre),
       descripcion: raza.descripcion || "",
       campanas: raza.campanas || [],
+      ediciones: raza.campanas?.length ? raza.campanas : ["D&D 5e (2014)", "D&D 5.5e (2024)"],
       bonos,
+      bonosSiglas,
+      resumenAtributos: textoBonos,
       atributosModerno: raza.atributos?.moderno || "",
       tamano: est.tamano || "Mediano",
       velocidadPies: est.velocidad_pies ?? 30,
@@ -123,25 +265,46 @@ function construirCatalogoRazas() {
       treparPies: est.trepar_pies ?? 0,
       visionOscuridadPies: est.vision_oscuridad_pies ?? 0,
       rasgosClave: est.rasgos_clave || [],
+      subrazas: raza.subrazas || [],
       resumen,
     };
+
+    porNombre[raza.nombre] = registro;
+    porId[id] = registro;
+    lista.push(registro);
   }
 
-  return resultado;
+  return { porNombre, porId, lista };
 }
 
-export const RAZAS_5E = construirCatalogoRazas();
+const CATALOGO_RAZAS_PROCESADO = construirCatalogoRazas();
+export const RAZAS_5E = CATALOGO_RAZAS_PROCESADO.porNombre;
+export const RAZAS_POR_ID = CATALOGO_RAZAS_PROCESADO.porId;
+export const RAZAS_LISTA = CATALOGO_RAZAS_PROCESADO.lista;
+
+export function obtenerBonoRazaPorSigla(nombreOIdRaza, sigla) {
+  const s = normalizarSiglaAtributo(sigla);
+  if (!s) return 0;
+  const raza = RAZAS_5E[nombreOIdRaza] || RAZAS_POR_ID[generarIdCatalogo(nombreOIdRaza)];
+  return raza?.bonosSiglas?.[s] ?? 0;
+}
 
 function construirCatalogoClases() {
   const resumenes = {};
   const subclases = {};
   const detalles = {};
+  const porId = {};
 
   for (const clase of catalogoClasesDnd.clases || []) {
+    const atributosPrincipalesSiglas = (clase.atributo_principal || [])
+      .map((a) => normalizarSiglaAtributo(a))
+      .filter(Boolean);
+    const salvacionesSiglas = (clase.salvaciones || [])
+      .map((s) => normalizarSiglaAtributo(s))
+      .filter(Boolean);
+
     const principales = (clase.atributo_principal || []).join(" o ");
-    const salvaciones = (clase.salvaciones || [])
-      .map((s) => SIGLA_POR_CLAVE[normalizarClaveAtributo(s)] || s)
-      .join(", ");
+    const salvaciones = salvacionesSiglas.map((s) => s.toUpperCase()).join(", ");
     const rasgos = (clase.rasgos_clave || []).slice(0, 3).join(", ");
 
     resumenes[clase.nombre] = [
@@ -153,25 +316,35 @@ function construirCatalogoClases() {
       .filter(Boolean)
       .join(" · ");
 
+    const id = generarIdCatalogo(clase.nombre);
+    const detalleEnriquecido = {
+      ...clase,
+      id,
+      atributosPrincipalesSiglas,
+      salvacionesSiglas,
+    };
+
     subclases[clase.nombre] = clase.subclases || [];
-    detalles[clase.nombre] = clase;
+    detalles[clase.nombre] = detalleEnriquecido;
+    porId[id] = detalleEnriquecido;
   }
 
-  return { resumenes, subclases, detalles };
+  return { resumenes, subclases, detalles, porId };
 }
 
 const CATALOGO_CLASES_PROCESADO = construirCatalogoClases();
 
 export const CLASES_5E = CATALOGO_CLASES_PROCESADO.resumenes;
 export const DETALLES_CLASES_5E = CATALOGO_CLASES_PROCESADO.detalles;
+export const CLASES_POR_ID = CATALOGO_CLASES_PROCESADO.porId;
 
 export const RETRATOS_SISTEMA = [
   { id: "aventurero", etiqueta: "Aventurero del Gremio", fondo: "#3b2616", acento: "#e6b86a", simbolo: "escudo" },
-  { id: "guerrero", etiqueta: "Guerrero / Paladin", fondo: "#441c1a", acento: "#d9b06c", simbolo: "espada" },
+  { id: "guerrero", etiqueta: "Guerrero / Paladín", fondo: "#441c1a", acento: "#d9b06c", simbolo: "espada" },
   { id: "mago", etiqueta: "Mago / Hechicero", fondo: "#192647", acento: "#9ec5ff", simbolo: "arcano" },
-  { id: "picaro", etiqueta: "Picaro / Explorador", fondo: "#193529", acento: "#c8d98b", simbolo: "daga" },
-  { id: "clerigo", etiqueta: "Clerigo / Druida", fondo: "#3f3317", acento: "#f5d782", simbolo: "sol" },
-  { id: "barbaro", etiqueta: "Barbaro / Berserker", fondo: "#4a2414", acento: "#e3955b", simbolo: "hacha" },
+  { id: "picaro", etiqueta: "Pícaro / Explorador", fondo: "#193529", acento: "#c8d98b", simbolo: "daga" },
+  { id: "clerigo", etiqueta: "Clérigo / Druida", fondo: "#3f3317", acento: "#f5d782", simbolo: "sol" },
+  { id: "barbaro", etiqueta: "Bárbaro / Berserker", fondo: "#4a2414", acento: "#e3955b", simbolo: "hacha" },
 ];
 
 export function calcularModificador(total) {
@@ -236,7 +409,7 @@ export const PROFICIENCIAS_CLASE_5E = {
 };
 
 export const PROFICIENCIAS_TRASFONDO_5E = {
-  "Heroe del Pueblo": crearMapaProficiencias(["trato_animales", "supervivencia"]),
+  "Héroe del Pueblo": crearMapaProficiencias(["trato_animales", "supervivencia"]),
   Acolito: crearMapaProficiencias(["perspicacia", "religion"]),
   Criminal: crearMapaProficiencias(["engano", "sigilo"]),
   Noble: crearMapaProficiencias(["historia", "persuasion"]),
@@ -380,7 +553,7 @@ export const EQUIPO_SUGERIDO_CLASE_5E = {
 };
 
 export const EQUIPO_SUGERIDO_TRASFONDO_5E = {
-  "Heroe del Pueblo": [
+  "Héroe del Pueblo": [
     { nombre: "Herramientas de artesano + Pala", categoria: "Herramienta", peso: 10, icono: "herramienta", notas: "Equipo de trasfondo" },
   ],
   Soldado: [

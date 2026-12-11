@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-charlatan" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#542636" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-charlatan)" stroke="#f0a1b8" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#f0a1b8" stroke-opacity="0.35" stroke-width="1.2"/>
+  <rect x="17" y="15" width="30" height="34" rx="4" fill="none" stroke="#f0a1b8" stroke-width="2.3"/>
+     <path d="M22 23h20M22 41h20" stroke="#f0a1b8" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/>
+     <text x="32" y="36" text-anchor="middle" fill="#fff6e3" font-family="Georgia,serif" font-size="13" font-weight="bold">CH</text>
+</svg>

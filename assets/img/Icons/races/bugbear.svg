@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-bugbear" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4a3321" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-bugbear)" stroke="#d99b52" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#d99b52" stroke-opacity="0.35" stroke-width="1.2"/>
+  <circle cx="32" cy="31" r="12" fill="none" stroke="#f2e3d0" stroke-width="2.5"/>
+          <path d="M20 24l-5-7 8 3M44 24l5-7-8 3" fill="none" stroke="#d99b52" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M26 36h12M28 36v-3M36 36v-3" stroke="#d99b52" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

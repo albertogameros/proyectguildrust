@@ -97,7 +97,7 @@ export default function RecortadorRetrato({ imagenActual, onRecorteListo, inicia
           {...(iniciarCerrado ? {
             type: "button",
             onClick: () => setSelectorAbierto((abierto) => !abierto),
-            "aria-label": "Mostrar u ocultar la opcion para subir retrato",
+            "aria-label": "Mostrar u ocultar la opción para subir retrato",
             "aria-expanded": selectorAbierto,
           } : {})}
           className={`recortador-preview-final ${iniciarCerrado ? "seleccionable" : ""}`}

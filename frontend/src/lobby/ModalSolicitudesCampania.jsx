@@ -17,7 +17,7 @@ function resolverPersonajeSolicitud(usuario, campania, personajes = []) {
     (pj) =>
       Array.isArray(pj.campaniasDedicadas) &&
       pj.campaniasDedicadas.some(
-        (c) => String(c || "").trim().toLowerCase() === String(campania?.nombre || "").trim().toLowerCase(),
+        (c) => String(c || "").trim().toLowerCase() === String(campaña?.nombre || "").trim().toLowerCase(),
       ),
   );
   const elegido = enCampania || delJugador[0];

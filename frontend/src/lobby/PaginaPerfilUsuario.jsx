@@ -59,7 +59,7 @@ export default function PaginaPerfilUsuario({
 }) {
   const [pestana, setPestana] = useState("info");
 
-  // Estado del formulario "Mi informacion"
+  // Estado del formulario "Mi información"
   const [nombreUsuario, setNombreUsuario] = useState(perfil?.nombre_usuario || "");
   const [email, setEmail] = useState(perfil?.email || "");
   const [fotoPerfil, setFotoPerfil] = useState(perfil?.fotoPerfil || perfil?.retrato || "");
@@ -265,11 +265,11 @@ export default function PaginaPerfilUsuario({
     }
     if (nuevaContrasena) {
       if (nuevaContrasena.length < 8) {
-        setErrorInfo("La nueva contrasena debe tener al menos 8 caracteres.");
+        setErrorInfo("La nueva contraseña debe tener al menos 8 caracteres.");
         return;
       }
       if (nuevaContrasena !== confirmarContrasena) {
-        setErrorInfo("Las contrasenas no coinciden.");
+        setErrorInfo("Las contraseñas no coinciden.");
         return;
       }
     }
@@ -492,10 +492,10 @@ export default function PaginaPerfilUsuario({
                 onClick={async () => {
                   await onDejarDeSerDm();
                   setMensajeInfo(
-                    "Has dejado el perfil de DM. Tus campanias, mesas y recursos se conservaron deshabilitados."
+                    "Has dejado el perfil de DM. Tus campañas, mesas y recursos se conservaron deshabilitados."
                   );
                 }}
-                title="Desactiva tu perfil de DM sin eliminar tus campanias ni mesas"
+                title="Desactiva tu perfil de DM sin eliminar tus campañas ni mesas"
               >
                 Dejar de ser DM
               </button>
@@ -529,24 +529,24 @@ export default function PaginaPerfilUsuario({
               </div>
               <br />
               <div className="crud-campo">
-                <label htmlFor="perfil-pass">Nueva contrasena (opcional)</label>
+                <label htmlFor="perfil-pass">Nueva contraseña (opcional)</label>
                 <input
                   id="perfil-pass"
                   type="password"
                   minLength={8}
-                  placeholder="Dejar vacio para mantener la actual"
+                  placeholder="Dejar vacío para mantener la actual"
                   value={nuevaContrasena}
                   onChange={(e) => setNuevaContrasena(e.target.value)}
                 />
               </div>
 
               <div className="crud-campo">
-                <label htmlFor="perfil-pass-confirm">Confirmar nueva contrasena</label>
+                <label htmlFor="perfil-pass-confirm">Confirmar nueva contraseña</label>
                 <input
                   id="perfil-pass-confirm"
                   type="password"
                   minLength={8}
-                  placeholder="Repite la nueva contrasena"
+                  placeholder="Repite la nueva contraseña"
                   value={confirmarContrasena}
                   onChange={(e) => setConfirmarContrasena(e.target.value)}
                 />
@@ -593,7 +593,7 @@ export default function PaginaPerfilUsuario({
                 <small>Respaldo local, MySQL y exportacion de registros</small>
               </div>
               <span className="credencial-folio">
-                {enLinea ? "EN LINEA" : "OFFLINE"}
+                {enLinea ? "EN LÍNEA" : "OFFLINE"}
               </span>
             </div>
 
@@ -602,7 +602,7 @@ export default function PaginaPerfilUsuario({
             <article className="perfil-sync-tarjeta">
               <span>Pendientes de subir (Local &rarr; MySQL)</span>
               <strong>{totalSoloLocal}</strong>
-              <small>Registros locales que aun no estan en MySQL</small>
+              <small>Registros locales que aun no están en MySQL</small>
             </article>
 
             <article className="perfil-sync-tarjeta">
@@ -613,7 +613,7 @@ export default function PaginaPerfilUsuario({
 
             <article className="perfil-sync-tarjeta">
               <span>Estado de conexion</span>
-              <strong>{enLinea ? "En linea" : "Sin conexion"}</strong>
+              <strong>{enLinea ? "En línea" : "Sin conexion"}</strong>
               <small>{datosMysql ? "MySQL consultado" : "Usando datos locales"}</small>
             </article>
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ImagenProyecto from "../componentes/ImagenProyecto";
 import { createPortal } from "react-dom";
 import CapaDados3D from "../componentes/CapaDados3D";
+import { useJerarquiaModal } from "../utilidades/jerarquiaModales";
 import iconoFuerza from "../../../assets/img/Icons/attributes/strength.svg";
 import iconoDestreza from "../../../assets/img/Icons/attributes/dexterity.svg";
 import iconoConstitucion from "../../../assets/img/Icons/attributes/constitution.svg";
@@ -35,7 +36,7 @@ import {
   TRASFONDOS,
   calcularProficienciasSinAcumular,
   generarIconoObjetoBase,
-} from "./datosDnd5e";
+} from "../../../src/CatalogosData/datosDnd5e";
 import PanelHechizosDnd5e from "./PanelHechizosDnd5e";
 import "./hojaPersonajeDnd5e.scss";
 
@@ -97,9 +98,9 @@ const SALVACIONES_CLASE = {
 
 const APTITUD_MAGICA_CLASE = {
   Mago: { clave: "inteligencia", etiqueta: "Inteligencia (INT)" },
-  Clerigo: { clave: "sabiduria", etiqueta: "Sabiduria (SAB)" },
-  Druida: { clave: "sabiduria", etiqueta: "Sabiduria (SAB)" },
-  Explorador: { clave: "sabiduria", etiqueta: "Sabiduria (SAB)" },
+  Clerigo: { clave: "sabiduria", etiqueta: "Sabiduría (SAB)" },
+  Druida: { clave: "sabiduria", etiqueta: "Sabiduría (SAB)" },
+  Explorador: { clave: "sabiduria", etiqueta: "Sabiduría (SAB)" },
   Bardo: { clave: "carisma", etiqueta: "Carisma (CAR)" },
   Hechicero: { clave: "carisma", etiqueta: "Carisma (CAR)" },
   Brujo: { clave: "carisma", etiqueta: "Carisma (CAR)" },
@@ -212,10 +213,12 @@ export default function HojaPersonajeDnd5e({
   onActualizar,
   onEditarPersonaje,
   onCerrar,
+  soloLectura = false,
 }) {
   const estaEnCampania = Boolean(personaje.campaniaId || personaje.campania);
   const [nombreBase, setNombreBase] = useState(personaje.nombre || "");
   const [razaActual, setRazaActual] = useState(personaje.raza || "Humano");
+  const { zIndex: zIndexHoja } = useJerarquiaModal(true, onCerrar);
   const [claseActual, setClaseActual] = useState(personaje.clase || "Guerrero");
   const [atributosEditables, setAtributosEditables] = useState({
     fuerza: Number(personaje.fuerza) || 10,
@@ -236,7 +239,7 @@ export default function HojaPersonajeDnd5e({
     personaje.subclase || (SUBCLASES_5E[claseActual]?.[0] ?? "")
   );
   const [alineamiento, setAlineamiento] = useState(personaje.alineamiento || "Neutral Bueno");
-  const [trasfondoTipo, setTrasfondoTipo] = useState(personaje.trasfondoTipo || "Heroe del Pueblo");
+  const [trasfondoTipo, setTrasfondoTipo] = useState(personaje.trasfondoTipo || "Héroe del Pueblo");
 
   const bonifComp = Math.ceil(nivel / 4) + 1;
   const modDes = modNum(personaje.destreza);
@@ -298,7 +301,7 @@ export default function HojaPersonajeDnd5e({
     const calculadas = calcularProficienciasSinAcumular(
       razaActual,
       claseActual,
-      personaje.trasfondoTipo || "Heroe del Pueblo"
+      personaje.trasfondoTipo || "Héroe del Pueblo"
     );
     return new Set(Object.keys(calculadas).filter((hab) => calculadas[hab]));
   });
@@ -411,7 +414,7 @@ export default function HojaPersonajeDnd5e({
     dano: "",
     alcance: "",
     duracion: "",
-    tiempo: "1 accion",
+    tiempo: "1 acción",
     componentes: "V, S",
     salvacion: "",
     notas: "",
@@ -522,7 +525,7 @@ export default function HojaPersonajeDnd5e({
           icono: ICONOS_ATRIBUTO.constitucion,
           texto: `Dado de Golpe otorgado por tu clase ${claseActual}:`,
           valores: [`d${dadoGolpe}`],
-          detalle: "Define tus Puntos de Golpe maximos y curacion en descanso corto.",
+          detalle: "Define tus Puntos de Golpe maximos y curación en descanso corto.",
         },
       ],
     },
@@ -563,7 +566,7 @@ export default function HojaPersonajeDnd5e({
         const total = mod + (tieneComp ? bonifComp : 0);
         const origen = salvacionesDeClase.includes(atr.clave)
           ? `tu clase ${claseActual}`
-          : "seleccion manual";
+          : "selección manual";
         return {
           icono: ICONOS_ATRIBUTO[atr.clave],
           texto: `${atr.nombre}: ${tieneComp ? `Mod. + Competencia (${origen})` : "Solo Modificador (sin competencia)"}`,
@@ -613,21 +616,21 @@ export default function HojaPersonajeDnd5e({
           texto: "Como funciona y calculo",
           valores: ["1d20", "10+"],
           detalle:
-            "Cuando caes a 0 Puntos de Golpe, al inicio de cada turno tiras 1d20 sin modificadores. Un 10 o mas cuenta como 1 Exito; un 9 o menos cuenta como 1 Fallo. Con 3 Exitos te estabilizas; con 3 Fallos mueres.",
+            "Cuando caes a 0 Puntos de Golpe, al inicio de cada turno tiras 1d20 sin modificadores. Un 10 o más cuenta como 1 Exito; un 9 o menos cuenta como 1 Fallo. Con 3 Exitos te estabilizas; con 3 Fallos mueres.",
         },
         {
           icono: ICONOS_ATRIBUTO.sabiduria,
-          texto: "Resultados criticos (1 y 20 natural)",
+          texto: "Resultados críticos (1 y 20 natural)",
           valores: ["20 = +1 PG", "1 = 2 Fallos"],
           detalle:
             "Sacar un 20 natural te devuelve 1 PG de inmediato y recuperas la consciencia. Sacar un 1 natural marca 2 casillas de Fallo a la vez.",
         },
         {
           icono: avatarAventurero,
-          texto: "Ejemplo basico",
+          texto: "Ejemplo básico",
           valores: ["14 → Exito", "6 → Fallo"],
           detalle:
-            "Tu personaje cae a 0 PG. En tu turno tiras 1d20 y sacas 14: marcas 1 circulo verde de Exito. En el siguiente turno sacas 6: marcas 1 circulo rojo de Fallo. Al recibir curacion o estabilizarte, todas las casillas se reinician.",
+            "Tu personaje cae a 0 PG. En tu turno tiras 1d20 y sacas 14: marcas 1 círculo verde de Exito. En el siguiente turno sacas 6: marcas 1 círculo rojo de Fallo. Al recibir curación o estabilizarte, todas las casillas se reinician.",
         },
       ],
     },
@@ -640,7 +643,7 @@ export default function HojaPersonajeDnd5e({
       items: [
         {
           icono: ICONOS_ATRIBUTO.inteligencia,
-          texto: "Calculo segun tu nivel total",
+          texto: "Calculo según tu nivel total",
           valores: [`Nv.${nivel}`, fmtMod(bonifComp)],
           detalle:
             "Formula oficial D&D 5e/5.5e: techo(Nivel / 4) + 1. Escala: Nv.1-4 (+2), Nv.5-8 (+3), Nv.9-12 (+4), Nv.13-16 (+5), Nv.17-20 (+6).",
@@ -650,11 +653,11 @@ export default function HojaPersonajeDnd5e({
           texto: "Como funciona",
           valores: ["Ataques", "Habilidades", "CD"],
           detalle:
-            "Representa tu entrenamiento. Se suma a ataques con armas competentes, habilidades y salvaciones con competencia, y a la CD de salvacion de tus conjuros. Nunca se suma dos veces (salvo con Pericia).",
+            "Representa tu entrenamiento. Se suma a ataques con armas competentes, habilidades y salvaciones con competencia, y a la CD de salvación de tus conjuros. Nunca se suma dos veces (salvo con Pericia).",
         },
         {
           icono: ICONOS_ATRIBUTO.fuerza,
-          texto: "Ejemplo basico",
+          texto: "Ejemplo básico",
           valores: ["1d20", "+3", fmtMod(bonifComp)],
           detalle:
             `Si atacas con un arma en la que eres competente y tienes +3 en Fuerza, sumas tu Bonificador por Competencia (${fmtMod(bonifComp)}) al resultado: 1d20 + 3 ${fmtMod(bonifComp)}.`,
@@ -680,11 +683,11 @@ export default function HojaPersonajeDnd5e({
           texto: "Como funcionan en descansos",
           valores: ["Descanso corto", "Curacion"],
           detalle:
-            "En un descanso corto (1 hora) puedes gastar uno o mas Dados de Golpe para recuperar PG. En un descanso largo (8 horas) recuperas hasta la mitad de tus Dados de Golpe totales (minimo 1).",
+            "En un descanso corto (1 hora) puedes gastar uno o más Dados de Golpe para recuperar PG. En un descanso largo (8 horas) recuperas hasta la mitad de tus Dados de Golpe totales (minimo 1).",
         },
         {
           icono: avatarAventurero,
-          texto: "Ejemplo basico",
+          texto: "Ejemplo básico",
           valores: [`1d${dadoGolpe}`, fmtMod(modCon), `+${Math.max(1, 6 + modCon)} PG`],
           detalle:
             `Durante un descanso corto gastas 1d${dadoGolpe} y sacas un 6. Sumas tu modificador de Constitucion (${fmtMod(modCon)}) y recuperas ${Math.max(1, 6 + modCon)} Puntos de Golpe.`,
@@ -724,7 +727,7 @@ export default function HojaPersonajeDnd5e({
         },
         {
           icono: ICONOS_ATRIBUTO.sabiduria,
-          texto: "Percepcion Pasiva: 10 + Mod. Sabiduria + Proficiencia en Percepcion",
+          texto: "Percepción Pasiva: 10 + Mod. Sabiduría + Proficiencia en Percepción",
           valores: [
             "10",
             fmtMod(modSab),
@@ -738,6 +741,7 @@ export default function HojaPersonajeDnd5e({
   };
 
   function guardarCambiosHoja(seccion = "Hoja de personaje") {
+    if (soloLectura) return;
     if (typeof onActualizar === "function") {
       onActualizar({
         ...personaje,
@@ -881,7 +885,7 @@ export default function HojaPersonajeDnd5e({
       dano: "",
       alcance: "",
       duracion: "",
-      tiempo: "1 accion",
+      tiempo: "1 acción",
       componentes: "V, S",
       salvacion: "",
       notas: "",
@@ -889,8 +893,11 @@ export default function HojaPersonajeDnd5e({
   }
 
   return createPortal(
-    <div className="modal-fondo">
-      <div className="libro-modal-envoltorio" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-fondo" style={{ zIndex: zIndexHoja }} onClick={onCerrar}>
+      <div
+        className={`libro-modal-envoltorio ${soloLectura ? "hoja5e-solo-lectura" : ""}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Flecha izquierda fuera del modal */}
         <button
           type="button"
@@ -1016,12 +1023,12 @@ export default function HojaPersonajeDnd5e({
               <h3>ATRIBUTOS BASE</h3>
               <div className="dnd-atributos-cabecera">
                 <span>
-                  Metodo de calculo de puntos{estaEnCampania ? " (bloqueado en campania)" : ""}:
+                  Metodo de calculo de puntos{estaEnCampania ? " (bloqueado en campaña)" : ""}:
                 </span>
                 <div className="dnd-tabs-modo">
                   {[
                     ["manual", "Manual"],
-                    ["estandar", "Serie estandar"],
+                    ["estandar", "Serie estándar"],
                     ["compra", "Compra de puntos (27)"],
                     ["dados", "Juego de dados (4d6)"],
                   ].map(([id, etiqueta]) => (
@@ -1091,7 +1098,7 @@ export default function HojaPersonajeDnd5e({
                 <div className="dnd-panel-modo">
                   <div className="dnd-modo-fila">
                     <div className="dnd-fichas-grupo">
-                      <span><strong>Serie estandar:</strong> arrastra cada valor hacia un atributo:</span>
+                      <span><strong>Serie estándar:</strong> arrastra cada valor hacia un atributo:</span>
                       {SERIE_ESTANDAR_BASE.map((v, idx) => (
                         <span
                           key={idx}
@@ -1294,9 +1301,9 @@ export default function HojaPersonajeDnd5e({
           {/* PAGINA 2: HOJA DERECHA — PERSONALIDAD Y TRASFONDO */}
           {paginaLibro === 2 && (
             <section className="hoja5e-panel hoja-pagina-base">
-              <h3>APARIENCIA FISICA</h3>
+              <h3>APARIENCIA FÍSICA</h3>
               <div className="hoja5e-grid-3">
-                <label>Edad<input type="text" placeholder="Ej. 28 anos" value={edad} onChange={(e) => setEdad(e.target.value)} /></label>
+                <label>Edad<input type="text" placeholder="Ej. 28 años" value={edad} onChange={(e) => setEdad(e.target.value)} /></label>
                 <label>Altura<input type="text" placeholder="Ej. 1.78 m" value={altura} onChange={(e) => setAltura(e.target.value)} /></label>
                 <label>Peso<input type="text" placeholder="Ej. 74 kg" value={pesoFisico} onChange={(e) => setPesoFisico(e.target.value)} /></label>
                 <label>Ojos<input type="text" placeholder="Ej. Ambar" value={ojos} onChange={(e) => setOjos(e.target.value)} /></label>
@@ -1503,11 +1510,11 @@ export default function HojaPersonajeDnd5e({
                 className="btn-helper-seccion"
                 onClick={() => setHelperActivo("salvaciones")}
                 title="Ver como se calculan las salvaciones"
-                aria-label="Ayuda sobre tiradas de salvacion"
+                aria-label="Ayuda sobre tiradas de salvación"
               >
                 ?
               </button>
-              <h3>TIRADAS DE SALVACION</h3>
+              <h3>TIRADAS DE SALVACIÓN</h3>
               <ul className="hoja5e-lista-checks">
                 {ATRIBUTOS.map((atr) => {
                   const comp = salvacionesComp.has(atr.clave);
@@ -1590,7 +1597,7 @@ export default function HojaPersonajeDnd5e({
                   type="button"
                   className="btn-helper-seccion"
                   onClick={() => setHelperActivo("combate")}
-                  title="Ver como se calculan CA, PG, Iniciativa y Percepcion Pasiva"
+                  title="Ver como se calculan CA, PG, Iniciativa y Percepción Pasiva"
                   aria-label="Ayuda sobre combate y defensa"
                 >
                   ?
@@ -1600,7 +1607,7 @@ export default function HojaPersonajeDnd5e({
                   <div><span>Puntos de Golpe</span><strong>{pgActual}/{pgMax}</strong></div>
                   <div><span>Iniciativa</span><strong>{fmtMod(modDes)}</strong></div>
                   <div><span>Velocidad</span><strong>{personaje.velocidad || "30 pies"}</strong></div>
-                  <div><span>Percepcion Pasiva</span><strong>{percepcionPasiva}</strong></div>
+                  <div><span>Percepción Pasiva</span><strong>{percepcionPasiva}</strong></div>
                 </div>
 
                 <div className="hoja5e-grid-4">
@@ -1924,7 +1931,7 @@ export default function HojaPersonajeDnd5e({
 
                 <form className="hoja5e-inv-form" onSubmit={agregarObjeto}>
                   <input
-                    placeholder="Objeto (Ej. Pocion de curacion, Espada larga...)"
+                    placeholder="Objeto (Ej. Pocion de curación, Espada larga...)"
                     value={nuevoObj.nombre}
                     onChange={(e) => setNuevoObj((p) => ({ ...p, nombre: e.target.value }))}
                     required

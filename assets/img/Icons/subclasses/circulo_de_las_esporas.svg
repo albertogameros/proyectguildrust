@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-circulo_de_las_esporas" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#214a2c" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-circulo_de_las_esporas)" stroke="#8be09e" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#8be09e" stroke-opacity="0.35" stroke-width="1.2"/>
+  <polygon points="32,12 50,32 32,52 14,32" fill="none" stroke="#8be09e" stroke-width="2.2"/>
+       <text x="32" y="37" text-anchor="middle" fill="#fff5e0" font-family="Georgia,serif" font-size="14" font-weight="bold">CÍ</text>
+</svg>

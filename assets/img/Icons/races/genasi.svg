@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-genasi" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#1f4259" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-genasi)" stroke="#6ee0e8" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#6ee0e8" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M32 13c7 9 12 15 12 22a12 12 0 1 1-24 0c0-7 5-13 12-22z" fill="none" stroke="#6ee0e8" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="32" cy="35" r="5" fill="none" stroke="#e6fbff" stroke-width="2.2"/>
+</svg>

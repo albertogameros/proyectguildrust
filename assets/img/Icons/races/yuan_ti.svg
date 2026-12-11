@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-yuan_ti" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#27472b" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-yuan_ti)" stroke="#a8d968" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#a8d968" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M32 14c7 0 11 5 11 12 0 9-5 16-11 22-6-6-11-13-11-22 0-7 4-12 11-12z" fill="none" stroke="#e9f5dc" stroke-width="2.4"/>
+          <path d="M27 27v4M37 27v4M32 42v6l-3 3M32 48l3 3" stroke="#a8d968" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

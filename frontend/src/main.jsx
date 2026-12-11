@@ -2,6 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./estilos.scss";
+import { inicializarSonidosModalesGlobales } from "./utilidades/jerarquiaModales";
+
+inicializarSonidosModalesGlobales();
 
 // Limpieza unica de datos previos de prueba en localStorage
 const CLAVE_LIMPIEZA = "guild_limpieza_total_v2";

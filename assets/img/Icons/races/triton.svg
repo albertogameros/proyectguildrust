@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-triton" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#1b4459" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-triton)" stroke="#70d6e8" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#70d6e8" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M32 14v36M22 18v10c0 5 4 8 10 8s10-3 10-8V18" fill="none" stroke="#70d6e8" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M29 18l3-5 3 5M19 21l3-4 3 4M39 21l3-4 3 4" fill="none" stroke="#e6f9fc" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

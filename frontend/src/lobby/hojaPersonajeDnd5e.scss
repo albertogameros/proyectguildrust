@@ -1598,3 +1598,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Modo solo lectura (cuando el DM inspecciona la hoja de un jugador) */
+.libro-modal-envoltorio.hoja5e-solo-lectura {
+  input,
+  select,
+  textarea,
+  .salv-muerte-circulo,
+  .hoja5e-inspiracion,
+  .hoja5e-btn-cafe {
+    pointer-events: none;
+    opacity: 0.92;
+  }
+
+  .hoja5e-pie-guardar {
+    display: none;
+  }
+}

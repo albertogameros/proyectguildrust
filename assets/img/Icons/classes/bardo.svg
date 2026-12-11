@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-bardo" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#54264f" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-bardo)" stroke="#f0b6e8" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#f0b6e8" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M24 44c0 3 3 5 6 5s6-2 6-5V20l10-4v20" fill="none" stroke="#f0b6e8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="44" r="4" fill="none" stroke="#fce8f9" stroke-width="2.2"/><circle cx="43" cy="38" r="4" fill="none" stroke="#fce8f9" stroke-width="2.2"/>
+</svg>

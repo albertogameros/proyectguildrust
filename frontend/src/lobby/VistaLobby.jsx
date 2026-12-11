@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import SesionInGame from "../ingame/SesionInGame";
 import DioramaTaberna3D, {
@@ -22,7 +23,7 @@ const CLAVE_CAMPANIAS = "guild_campanias_locales_v1";
 
 /**
  * Texto colapsable a 5 renglones para las secciones de Descripcion y Reglamento
- * en el tablon de campanias. Muestra el boton "ver mas..." solo cuando el texto
+ * en el tablon de campanias. Muestra el boton "ver más..." solo cuando el texto
  * supera los 5 renglones visibles.
  */
 function TextoExpandiblePergamino({ texto, claseTexto = "", esHtml = false }) {
@@ -63,7 +64,7 @@ function TextoExpandiblePergamino({ texto, claseTexto = "", esHtml = false }) {
           className="pergamino-ver-mas-btn"
           onClick={() => setExpandido((prev) => !prev)}
         >
-          {expandido ? "ver menos" : "ver mas..."}
+          {expandido ? "ver menos" : "ver más..."}
         </button>
       )}
     </div>
@@ -137,7 +138,34 @@ function cargarDatosLocales(perfil) {
 function renderizarEstrellas(valor) {
   const nivel = Math.max(0, Math.min(5, Number(valor) || 0));
   const etiqueta = ETIQUETAS_DIFICULTAD[nivel] || "Principiantes";
-  return `${"*".repeat(nivel)}${"-".repeat(5 - nivel)} ${nivel}/5 (${etiqueta})`;
+  return (
+    <span
+      className="star-rating"
+      role="img"
+      aria-label={`Dificultad ${nivel} de 5 (${etiqueta})`}
+      title={`${nivel}/5 (${etiqueta})`}
+    >
+      <span className="star-rating-iconos" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => {
+          const activa = i <= nivel;
+          return (
+            <svg
+              key={i}
+              className={`star-rating-estrella ${activa ? "activa" : "inactiva"}`}
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+            >
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+          );
+        })}
+      </span>
+      <span className="star-rating-texto">
+        {nivel}/5 ({etiqueta})
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -185,6 +213,17 @@ export default function VistaLobby({
   const [campaniaMesasAbierta, setCampaniaMesasAbierta] = useState(null);
   const [campaniaSolicitudesAbierta, setCampaniaSolicitudesAbierta] = useState(null);
   const [modalPersonajeSolicitud, setModalPersonajeSolicitud] = useState(null);
+  const [notificaciones, setNotificaciones] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem("guild_notificaciones_usuario_v1");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bandejaNotifAbierta, setBandejaNotifAbierta] = useState(false);
+  const btnCampanaRef = useRef(null);
+  const [posBandejaNotif, setPosBandejaNotif] = useState({ top: 64, right: 24 });
 
   useEffect(() => {
     function cerrarMenus() {
@@ -299,27 +338,27 @@ export default function VistaLobby({
   const opcionesCampanias =
     datos.campanias.length > 0
       ? datos.campanias.map((c) => ({ valor: c.nombre, etiqueta: c.nombre }))
-      : [{ valor: "Sin campania", etiqueta: "Sin campania" }];
+      : [{ valor: "Sin campaña", etiqueta: "Sin campaña" }];
 
   const configuracionSecciones = {
     personajes: {
-      titulo: "Creacion de personajes",
+      titulo: "Creación de personajes",
       subtitulo: "Crea, edita o elimina los personajes de tus partidas.",
       campos: [
         { nombre: "nombre", etiqueta: "Nombre del personaje", placeholder: "Ej. Kaelen", requerido: true },
         { nombre: "imagenUrl", etiqueta: "URL o ruta de imagen", placeholder: "Opcional: https://... o assets/..." },
         { nombre: "raza", etiqueta: "Raza", placeholder: "Ej. Elfo, Enano, Humano", requerido: true },
-        { nombre: "clase", etiqueta: "Clase", placeholder: "Ej. Guerrero, Mago, Picaro", requerido: true },
+        { nombre: "clase", etiqueta: "Clase", placeholder: "Ej. Guerrero, Mago, Pícaro", requerido: true },
         { nombre: "nivel", etiqueta: "Nivel", tipo: "number", min: 1, max: 20, valorInicial: "1", requerido: true },
         { nombre: "trasfondo", etiqueta: "Trasfondo", tipo: "textarea", placeholder: "Historia breve del personaje" },
       ],
     },
     campanias: {
-      titulo: "Creacion de campanias",
-      subtitulo: "Publica y administra las hojas de mision del tablon.",
+      titulo: "Creación de campañas",
+      subtitulo: "Publica y administra las hojas de mision del tablón.",
       soloDm: true,
       campos: [
-        { nombre: "nombre", etiqueta: "Nombre de la campania", placeholder: "Ej. Cronicas del Bosque", requerido: true },
+        { nombre: "nombre", etiqueta: "Nombre de la campaña", placeholder: "Ej. Cronicas del Bosque", requerido: true },
         {
           nombre: "estado",
           etiqueta: "Estado",
@@ -338,8 +377,8 @@ export default function VistaLobby({
       ],
     },
     mapas: {
-      titulo: "Creacion de mapas",
-      subtitulo: "Registra mapas con ruta de imagen y descripcion para cada campania.",
+      titulo: "Creación de mapas",
+      subtitulo: "Registra mapas con ruta de imagen y descripción para cada campaña.",
       soloDm: true,
       campos: [
         { nombre: "nombre", etiqueta: "Nombre del mapa", placeholder: "Ej. Posada del Roble", requerido: true },
@@ -349,7 +388,7 @@ export default function VistaLobby({
       ],
     },
     npcs: {
-      titulo: "Creacion de NPCs",
+      titulo: "Creación de NPCs",
       subtitulo: "Administra aliados y enemigos controlados por el Director de Juego.",
       soloDm: true,
       campos: [
@@ -370,8 +409,8 @@ export default function VistaLobby({
       ],
     },
     objetos: {
-      titulo: "Gestion de objetos para campanias",
-      subtitulo: "Crea objetos unicos de campania y botin para jugadores o NPCs.",
+      titulo: "Gestión de objetos para campañas",
+      subtitulo: "Crea objetos unicos de campaña y botin para jugadores o NPCs.",
       soloDm: true,
       campos: [
         { nombre: "nombre", etiqueta: "Nombre del objeto", placeholder: "Ej. Espada de Ceniza", requerido: true },
@@ -392,7 +431,7 @@ export default function VistaLobby({
           requerido: true,
         },
         { nombre: "rareza", etiqueta: "Rareza", placeholder: "Ej. Comun, Raro, Legendario", valorInicial: "Comun" },
-        { nombre: "descripcion", etiqueta: "Atributos y descripcion", tipo: "textarea", placeholder: "Efectos sobre estadisticas" },
+        { nombre: "descripcion", etiqueta: "Atributos y descripción", tipo: "textarea", placeholder: "Efectos sobre estadisticas" },
       ],
     },
     efectosSonidos: {
@@ -405,16 +444,16 @@ export default function VistaLobby({
           nombre: "categoria",
           etiqueta: "Categoria",
           tipo: "select",
-          valorInicial: "Animacion de ambiente",
+          valorInicial: "Animación de ambiente",
           opciones: [
-            { valor: "Animacion de ambiente", etiqueta: "Animacion de ambiente" },
+            { valor: "Animación de ambiente", etiqueta: "Animación de ambiente" },
             { valor: "Sonido de fondo", etiqueta: "Sonido de fondo" },
-            { valor: "Animacion de combate", etiqueta: "Animacion de combate" },
+            { valor: "Animación de combate", etiqueta: "Animación de combate" },
           ],
           requerido: true,
         },
         { nombre: "recursoUrl", etiqueta: "Ruta o URL del archivo", placeholder: "assets/FXs/Fire1.png o URL de audio" },
-        { nombre: "descripcion", etiqueta: "Descripcion / Uso", tipo: "textarea", placeholder: "Cuando usar este efecto o sonido" },
+        { nombre: "descripcion", etiqueta: "Descripción / Uso", tipo: "textarea", placeholder: "Cuando usar este efecto o sonido" },
       ],
     },
   };
@@ -465,7 +504,7 @@ export default function VistaLobby({
     }
     await onDejarDeSerDm();
     setAvisoUnion(
-      "Has dejado el perfil de DM. Tus campanias, mesas y recursos se conservaron deshabilitados (activo = false)."
+      "Has dejado el perfil de DM. Tus campañas, mesas y recursos se conservaron deshabilitados (activo = false)."
     );
   }
 
@@ -511,7 +550,7 @@ export default function VistaLobby({
           fecha: new Date().toLocaleTimeString(),
         },
       ]);
-      setAvisoUnion("Sin conexion: cambio guardado en localStorage para sincronizar despues.");
+      setAvisoUnion("Sin conexion: cambio guardado en localStorage para sincronizar después.");
     }
 
     // 2. Actualizar estado en memoria (y sincronizar con localStorage solo si esta activado)
@@ -611,7 +650,7 @@ export default function VistaLobby({
         }
       }
       setColaPendiente([]);
-      setAvisoUnion("Sincronizacion completada con MySQL (ProyectoGUILD).");
+      setAvisoUnion("Sincronización completada con MySQL (ProyectoGUILD).");
     } catch (err) {
       setAvisoUnion(`Error durante la sincronizacion: ${String(err)}`);
     } finally {
@@ -770,9 +809,9 @@ export default function VistaLobby({
         : "mesa-central";
 
   const subSeccionesCampania = [
-    { id: "mapas", etiqueta: "Creacion de mapas" },
-    { id: "npcs", etiqueta: "Creacion de NPCs" },
-    { id: "objetos", etiqueta: "Creacion de objetos" },
+    { id: "mapas", etiqueta: "Creación de mapas" },
+    { id: "npcs", etiqueta: "Creación de NPCs" },
+    { id: "objetos", etiqueta: "Creación de objetos" },
     { id: "efectosSonidos", etiqueta: "Libreria de Efectos y sonidos" },
   ];
 
@@ -821,6 +860,20 @@ export default function VistaLobby({
                 String(c.id) === String(msg.campania.id) ? { ...c, ...msg.campania } : c,
               ),
             }));
+          } else if (msg?.tipo === "notificacion_usuario" && msg.notificacion?.id) {
+            setNotificaciones((prev) => {
+              if (prev.some((n) => n.id === msg.notificacion.id)) return prev;
+              const siguiente = [msg.notificacion, ...prev];
+              try {
+                window.localStorage.setItem(
+                  "guild_notificaciones_usuario_v1",
+                  JSON.stringify(siguiente),
+                );
+              } catch {
+                // Ignorar cuota
+              }
+              return siguiente;
+            });
           }
         } catch {
           // Ignorar mensajes no JSON
@@ -842,6 +895,53 @@ export default function VistaLobby({
       wsLobbyRef.current?.close();
     };
   }, []);
+
+  function enviarNotificacionUsuario(notificacion) {
+    setNotificaciones((prev) => {
+      const siguiente = [notificacion, ...prev];
+      try {
+        window.localStorage.setItem("guild_notificaciones_usuario_v1", JSON.stringify(siguiente));
+      } catch {
+        // Ignorar cuota
+      }
+      return siguiente;
+    });
+    const ws = wsLobbyRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ tipo: "notificacion_usuario", notificacion }));
+    }
+  }
+
+  function abrirBandejaNotificaciones() {
+    const nuevoEstado = !bandejaNotifAbierta;
+    setBandejaNotifAbierta(nuevoEstado);
+    if (nuevoEstado) {
+      const miUsuario = String(perfil?.nombre_usuario || "").trim().toLowerCase();
+      setNotificaciones((prev) => {
+        const actualizadas = prev.map((n) =>
+          String(n.usuario_recibe || "").trim().toLowerCase() === miUsuario && !n.visto
+            ? { ...n, visto: true }
+            : n,
+        );
+        try {
+          window.localStorage.setItem(
+            "guild_notificaciones_usuario_v1",
+            JSON.stringify(actualizadas),
+          );
+        } catch {
+          // Ignorar cuota
+        }
+        return actualizadas;
+      });
+    }
+  }
+
+  const misNotificaciones = notificaciones.filter(
+    (n) =>
+      String(n.usuario_recibe || "").trim().toLowerCase() ===
+      String(perfil?.nombre_usuario || "").trim().toLowerCase(),
+  );
+  const notificacionesNoLeidas = misNotificaciones.filter((n) => !n.visto).length;
 
   function difundirEstadoCampaniaLobby(campaniaActualizada) {
     const ws = wsLobbyRef.current;
@@ -999,6 +1099,7 @@ export default function VistaLobby({
               id: `sol-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
               usuario: perfil.nombre_usuario,
               correo: perfil.email || perfil.correo || "",
+              fotoPerfil: perfil.fotoPerfil || perfil.retrato || "",
               personajeId,
               personaje: nombrePersonaje,
               imagen: imagenPersonaje,
@@ -1116,9 +1217,9 @@ export default function VistaLobby({
 
   const puntoActualEditor = puntosVista[puntoEditando] || PUNTOS_VISTA_DEFECTO["pared-tablon"];
   const opcionesPuntosVista = [
-    { id: "pared-tablon", etiqueta: "Tablon de campanias" },
+    { id: "pared-tablon", etiqueta: "Tablón de campañas" },
     { id: "rincon-personajes", etiqueta: "Personajes (armario)" },
-    { id: "mesa-central", etiqueta: "Creacion de campanias (mesa)" },
+    { id: "mesa-central", etiqueta: "Creación de campañas (mesa)" },
     { id: "vista-completa", etiqueta: "Vista completa del diorama" },
     { id: "cenital-90", etiqueta: "Vista cenital 90 grados" },
   ];
@@ -1349,6 +1450,89 @@ export default function VistaLobby({
           >
             Terminologia
           </button>
+          <div className="nav-notificaciones-wrap">
+            <button
+              ref={btnCampanaRef}
+              type="button"
+              className={`nav-enlace nav-btn-campana ${
+                notificacionesNoLeidas > 0 ? "tiene-no-leidas" : "sin-no-leidas"
+              }`}
+              onClick={() => {
+                const rect = btnCampanaRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setPosBandejaNotif({
+                    top: Math.round(rect.bottom + 10),
+                    right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+                  });
+                }
+                abrirBandejaNotificaciones();
+              }}
+              title="Notificaciones"
+              aria-label="Notificaciones"
+            >
+              <svg
+                className="nav-campana-svg"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+              </svg>
+              {notificacionesNoLeidas > 0 && (
+                <span className="nav-notif-badge">{notificacionesNoLeidas}</span>
+              )}
+            </button>
+            {bandejaNotifAbierta &&
+              createPortal(
+                <div
+                  className="nav-notif-bandeja"
+                  style={{
+                    position: "fixed",
+                    top: `${posBandejaNotif.top}px`,
+                    right: `${posBandejaNotif.right}px`,
+                    zIndex: 99999,
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="nav-notif-cabecera">
+                    <strong>Notificaciones</strong>
+                    <button
+                      type="button"
+                      className="nav-notif-cerrar"
+                      onClick={() => setBandejaNotifAbierta(false)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {misNotificaciones.length === 0 ? (
+                    <p className="nav-notif-vacio">No tienes notificaciones pendientes.</p>
+                  ) : (
+                    <ul className="nav-notif-lista">
+                      {misNotificaciones.map((n) => (
+                        <li key={n.id} className="nav-notif-item">
+                          <div className="nav-notif-meta">
+                            <strong>{n.tipo}</strong>
+                            <small>
+                              De: {n.usuario_envia} ·{" "}
+                              {new Date(n.fecha).toLocaleString("es-MX", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </small>
+                          </div>
+                          <p className="nav-notif-mensaje">{n.mensaje}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>,
+                document.body,
+              )}
+          </div>
           <span className={`insignia-rol ${esDm ? "rol-dm" : "rol-jugador"}`}>
             {esDm ? "DM / JUGADOR" : "JUGADOR"}
           </span>
@@ -1356,7 +1540,7 @@ export default function VistaLobby({
             type="button"
             className={`nav-enlace nav-usuario ${seccionActiva === "perfil" ? "nav-enlace-activo" : ""}`}
             onClick={() => seleccionarSeccion("perfil")}
-            title="Abrir perfil de usuario y sincronizacion"
+            title="Abrir perfil de usuario y sincronización"
           >
             {perfil.nombre_usuario}
             {colaPendiente.length > 0 ? ` (${colaPendiente.length})` : ""}
@@ -1375,7 +1559,7 @@ export default function VistaLobby({
             aria-expanded={menuAbierto}
             aria-controls="menu-lateral-izquierdo"
           >
-            {menuAbierto ? "Ocultar menu" : "Menu"}
+            {menuAbierto ? "Ocultar menú" : "Menu"}
           </button>
         </div>
       </nav>
@@ -1448,14 +1632,14 @@ export default function VistaLobby({
               </div>
             </section>
 
-            <section className="tablon-campanias" aria-label="Tablon de campanias activas">
+            <section className="tablon-campanias" aria-label="Tablón de campañas activas">
               <span className="esquina-tablero esquina-si" aria-hidden="true" />
               <span className="esquina-tablero esquina-sd" aria-hidden="true" />
               <span className="esquina-tablero esquina-ii" aria-hidden="true" />
               <span className="esquina-tablero esquina-id" aria-hidden="true" />
               <header className="tablon-encabezado">
                 <div>
-                  <h2>TABLON DE CAMPANIAS ACTIVAS</h2>
+                  <h2>TABLÓN DE CAMPAÑAS ACTIVAS</h2>
                   <p>
                     Hojas de mision publicadas por los Dungeon Masters. Dificultad (0 = Principiantes a 5 = Experto) y advertencias.
                   </p>
@@ -1537,9 +1721,9 @@ export default function VistaLobby({
                     )}
 
                     <div className="pergamino-bloque">
-                      <h4>DESCRIPCION</h4>
+                      <h4>DESCRIPCIÓN</h4>
                       <TextoExpandiblePergamino
-                        texto={campania.descripcion || "Sin descripcion registrada."}
+                        texto={campania.descripcion || "Sin descripción registrada."}
                         claseTexto="pergamino-descripcion-texto"
                       />
                     </div>
@@ -1547,7 +1731,7 @@ export default function VistaLobby({
                     <div className="pergamino-bloque">
                       <h4>REGLAMENTO</h4>
                       <TextoExpandiblePergamino
-                        texto={campania.reglamento || "Reglas estandar de la edicion activa."}
+                        texto={campania.reglamento || "Reglas estándar de la edición activa."}
                         claseTexto="pergamino-reglamento"
                         esHtml
                       />
@@ -1577,7 +1761,7 @@ export default function VistaLobby({
                           onClick={() => iniciarPartidaCampania(campania)}
                         >
                           {campania.estado === "INICIADA" || campania.estado === "On air"
-                            ? "Entrar a sesion (DM)"
+                            ? "Entrar a sesión (DM)"
                             : "Iniciar partida (DM)"}
                         </button>
                       ) : (campania.jugadoresInscritos || []).includes(perfil.nombre_usuario) ||
@@ -1614,9 +1798,9 @@ export default function VistaLobby({
                           onClick={() => solicitarEntrarCampania(campania)}
                         >
                           {campania.privacidad === "privada"
-                            ? "Solo por invitacion"
+                            ? "Solo por invitación"
                             : !estaEnPeriodoInscripcion(campania)
-                              ? "Inscripcion cerrada"
+                              ? "Inscripción cerrada"
                               : "Solicitar entrar"}
                         </button>
                       )}
@@ -1715,7 +1899,7 @@ export default function VistaLobby({
         type="button"
         className={`pestana-menu-izquierdo ${menuAbierto ? "abierta" : ""}`}
         onClick={() => setMenuAbierto((abierto) => !abierto)}
-        aria-label={menuAbierto ? "Ocultar menu lateral" : "Abrir menu lateral"}
+        aria-label={menuAbierto ? "Ocultar menú lateral" : "Abrir menú lateral"}
       >
         {menuAbierto ? "<" : ">"}
       </button>
@@ -1723,7 +1907,7 @@ export default function VistaLobby({
       <aside
         id="menu-lateral-izquierdo"
         className={`menu-lateral-izquierdo ${menuAbierto ? "abierto" : ""}`}
-        aria-label="Menu de secciones de la aplicacion"
+        aria-label="Menú de secciones de la aplicacion"
       >
         <div className="menu-lateral-cabecera">
           <div>
@@ -1746,7 +1930,7 @@ export default function VistaLobby({
               className={`menu-lateral-item ${seccionActiva === "lobby" ? "activo" : ""}`}
               onClick={() => seleccionarSeccion("lobby")}
             >
-              <span>Tablon de campanias</span>
+              <span>Tablón de campañas</span>
               <small>Pared</small>
             </button>
           </li>
@@ -1765,7 +1949,7 @@ export default function VistaLobby({
               className={`menu-lateral-item ${seccionActiva === "terminologia" ? "activo" : ""}`}
               onClick={() => seleccionarSeccion("terminologia")}
             >
-              <span>Terminologia</span>
+              <span>Terminología</span>
               <small>Glosario</small>
             </button>
           </li>
@@ -1779,7 +1963,7 @@ export default function VistaLobby({
                 }`}
                 onClick={() => seleccionarSeccion("campanias")}
               >
-                <span>Creacion de campanias</span>
+                <span>Creación de campañas</span>
                 <small>Mesa central</small>
               </button>
 
@@ -1811,7 +1995,7 @@ export default function VistaLobby({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Mi cuenta y sincronizacion"
+            aria-label="Mi cuenta y sincronización"
           >
             <header className="hoja-cabecera">
               <div>
@@ -1862,10 +2046,10 @@ export default function VistaLobby({
           x={menuNavegacion.x}
           y={menuNavegacion.y}
           titulo="Navegacion del Gremio"
-          ariaLabel="Menu contextual de navegacion"
+          ariaLabel="Menú contextual de navegacion"
           opciones={[
             {
-              etiqueta: "Tablon de campanias",
+              etiqueta: "Tablón de campañas",
               icono: "tablon",
               deshabilitado: seccionActiva === "lobby",
               onClick: () => {
@@ -1960,7 +2144,7 @@ export default function VistaLobby({
               },
             },
             {
-              etiqueta: "Cerrar sesion",
+              etiqueta: "Cerrar sesión",
               icono: "salir",
               peligro: true,
               onClick: () => {
@@ -1980,7 +2164,7 @@ export default function VistaLobby({
         const opciones = [];
         if (esPropietarioDm) {
           opciones.push({
-            etiqueta: camp.estado === "INICIADA" ? "Entrar a sesion (DM)" : "Iniciar partida (DM)",
+            etiqueta: camp.estado === "INICIADA" ? "Entrar a sesión (DM)" : "Iniciar partida (DM)",
             icono: "jugar",
             onClick: () => {
               setMenuCampaniaTablon(null);
@@ -2004,7 +2188,7 @@ export default function VistaLobby({
             },
           });
           opciones.push({
-            etiqueta: "Administrar campanias",
+            etiqueta: "Administrar campañas",
             icono: "editar",
             onClick: () => {
               setMenuCampaniaTablon(null);
@@ -2016,7 +2200,7 @@ export default function VistaLobby({
             (s) => String(s?.usuario || "").toLowerCase() === perfil.nombre_usuario.toLowerCase(),
           );
           opciones.push({
-            etiqueta: camp.estado === "INICIADA" ? "Unirse a la sesion" : "Esperando al DM...",
+            etiqueta: camp.estado === "INICIADA" ? "Unirse a la sesión" : "Esperando al DM...",
             icono: "jugar",
             deshabilitado: camp.estado !== "INICIADA",
             onClick: () => {
@@ -2035,7 +2219,7 @@ export default function VistaLobby({
             });
           }
           opciones.push({
-            etiqueta: "Abandonar campania",
+            etiqueta: "Abandonar campaña",
             icono: "eliminar",
             peligro: true,
             onClick: () => {
@@ -2079,10 +2263,12 @@ export default function VistaLobby({
             (datos.campanias || []).find((c) => c.id === campaniaMesasAbierta.id) ||
             campaniaMesasAbierta
           }
+          perfil={perfil}
           personajes={datos.personajes || []}
           onGuardarMesas={(mesasActualizadas) =>
             guardarMesasCampania(campaniaMesasAbierta.id, mesasActualizadas)
           }
+          onEnviarNotificacion={enviarNotificacionUsuario}
           onCerrar={() => setCampaniaMesasAbierta(null)}
         />
       )}

@@ -167,12 +167,12 @@ export default function MenuContextual({
   y,
   titulo,
   opciones = [],
-  ariaLabel = "Menu contextual",
+  ariaLabel = "Menú contextual",
 }) {
   return createPortal(
     <ul
       className="menu-contextual-objeto"
-      style={{ left: `${x}px`, top: `${y}px` }}
+      style={{ left: `${x}px`, top: `${y}px`, zIndex: 99999 }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => {
         e.preventDefault();

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-firbolg" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#2d4a3a" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-firbolg)" stroke="#a8d69a" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#a8d69a" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M22 25c0-6 4-10 10-10s10 4 10 10v11c0 6-4 11-10 11s-10-5-10-11V25z" fill="none" stroke="#e8f5e9" stroke-width="2.4"/>
+          <path d="M22 26l-6 4 6 2M42 26l6 4-6 2" fill="none" stroke="#a8d69a" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M28 33c2 2 6 2 8 0" fill="none" stroke="#a8d69a" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

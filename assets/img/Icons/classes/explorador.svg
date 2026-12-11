@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-explorador" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#2a4726" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-explorador)" stroke="#b8d97c" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#b8d97c" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M22 46c-5-9-5-20 0-28M22 18l22 14-22 14M16 32h32M42 27l6 5-6 5" fill="none" stroke="#b8d97c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

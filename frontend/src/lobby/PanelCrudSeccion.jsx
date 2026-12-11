@@ -234,7 +234,7 @@ export default function PanelCrudSeccion({
     >
       <header className="crud-encabezado">
         <div>
-          <p className="sobretitulo">Gestion de la mesa</p>
+          <p className="sobretitulo">Gestión de la mesa</p>
           <h2>{titulo}</h2>
           <p className="bajada">{subtitulo}</p>
         </div>
@@ -284,7 +284,7 @@ export default function PanelCrudSeccion({
               const listaCamps =
                 Array.isArray(pj.campaniasDedicadas) && pj.campaniasDedicadas.length > 0
                   ? pj.campaniasDedicadas
-                  : ["Sin campania asignada"];
+                  : ["Sin campaña asignada"];
               for (const nombreCamp of listaCamps) {
                 if (!gruposHistoria.has(nombreCamp)) {
                   gruposHistoria.set(nombreCamp, []);
@@ -343,7 +343,7 @@ export default function PanelCrudSeccion({
                 {personajesHistoria.length > 0 && (
                   <section className="personajes-historia-seccion">
                     <header className="personajes-historia-cabecera">
-                      <h4>Personajes de historia por campania</h4>
+                      <h4>Personajes de historia por campaña</h4>
                       <span>{personajesHistoria.length} personaje(s)</span>
                     </header>
 
@@ -389,10 +389,10 @@ export default function PanelCrudSeccion({
                 <div className="papiro-cuerpo">
                   <h4>{mapa.nombre}</h4>
                   <p className="papiro-meta">
-                    {mapa.campania || "Sin campania"} · {mapa.tipoMapa || "Escenografia"}
+                    {mapa.campania || "Sin campaña"} · {mapa.tipoMapa || "Escenografia"}
                   </p>
                   <p className="papiro-desc">
-                    {mapa.descripcion || "Sin descripcion registrada."}
+                    {mapa.descripcion || "Sin descripción registrada."}
                   </p>
                   <p className="papiro-datos-extra">
                     NPCs: {(mapa.npcsEnMapa || []).length} · Efectos:{" "}
@@ -576,7 +576,7 @@ export default function PanelCrudSeccion({
                     </div>
 
                     <p className="campania-ticket-desc">
-                      {registro.descripcion || "Sin descripcion registrada."}
+                      {registro.descripcion || "Sin descripción registrada."}
                     </p>
 
                     <div className="campania-ticket-meta">
@@ -641,7 +641,7 @@ export default function PanelCrudSeccion({
                     </span>
                   )}
                   <span className="ficha-efecto-cat">
-                    {recurso.categoria === "Animacion de combate"
+                    {recurso.categoria === "Animación de combate"
                       ? "Combate"
                       : recurso.categoria === "Sonido de fondo"
                         ? "Fondo"
@@ -790,7 +790,7 @@ export default function PanelCrudSeccion({
               {popover.registro.personajeHistoria &&
                 popover.registro.campaniasDedicadas?.length > 0 && (
                   <p className="se-busca-campanias">
-                    <strong>Campanias:</strong> {popover.registro.campaniasDedicadas.join(", ")}
+                    <strong>Campañas:</strong> {popover.registro.campaniasDedicadas.join(", ")}
                   </p>
                 )}
             </article>
@@ -899,7 +899,7 @@ export default function PanelCrudSeccion({
             {
               etiqueta:
                 menuNpc.npc.categoriaNpc === "combate"
-                  ? "Convertir en NPC basico"
+                  ? "Convertir en NPC básico"
                   : "Convertir en NPC de batalla",
               icono: menuNpc.npc.categoriaNpc === "combate" ? "basico" : "batalla",
               onClick: () => {
@@ -1303,7 +1303,7 @@ export default function PanelCrudSeccion({
             >
               <header className="camp-cabecera">
                 <div>
-                  <h3>INVITACION POR CODIGO QR</h3>
+                  <h3>INVITACIÓN POR CÓDIGO QR</h3>
                   <small>{campaniaQr.nombre}</small>
                 </div>
                 <button
@@ -1340,7 +1340,7 @@ export default function PanelCrudSeccion({
                     type="text"
                     readOnly
                     value={construirEnlaceInvitacion(campaniaQr.tokenInvitacion || "")}
-                    aria-label="Enlace de invitacion"
+                    aria-label="Enlace de invitación"
                     onFocus={(e) => e.target.select()}
                   />
                   <button
@@ -1449,7 +1449,7 @@ export default function PanelCrudSeccion({
               </div>
             </div>
             <p className="obj-basico-desc">
-              {objetoDetalle.descripcion || "Sin descripcion registrada."}
+              {objetoDetalle.descripcion || "Sin descripción registrada."}
             </p>
             <div className="obj-basico-pie">
               <button

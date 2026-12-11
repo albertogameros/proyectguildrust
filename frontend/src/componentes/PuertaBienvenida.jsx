@@ -1,60 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import sonidoPuertaUrl from "../../../assets/sounds/door.mp3";
+import sonidoPasosUrl from "../../../assets/sounds/steps.mp3";
 import "./puertaBienvenida.scss";
 
 const RETRASO_CRUCE_MS = 1050;
+const RETRASO_PASOS_MS = 420;
+const DURACION_PASOS_MS = 1500;
 
 /**
- * Sintetiza con Web Audio API un chillido de puerta de madera seguido de pasos.
+ * Reproduce el sonido real de la puerta abriendose seguido de los primeros 3 segundos de pasos.
  */
 function reproducirSonidoPuertaYPasos() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const ahora = ctx.currentTime;
+    const audioPuerta = new Audio(sonidoPuertaUrl);
+    audioPuerta.volume = 0.85;
+    audioPuerta.play().catch(() => {});
 
-    // 1. Chillido de bisagra de puerta (0.0s - 0.52s)
-    const osc = ctx.createOscillator();
-    const filtro = ctx.createBiquadFilter();
-    const ganancia = ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(340, ahora);
-    osc.frequency.exponentialRampToValueAtTime(760, ahora + 0.22);
-    osc.frequency.exponentialRampToValueAtTime(290, ahora + 0.5);
-
-    filtro.type = "bandpass";
-    filtro.frequency.setValueAtTime(620, ahora);
-    filtro.Q.setValueAtTime(6, ahora);
-
-    ganancia.gain.setValueAtTime(0.001, ahora);
-    ganancia.gain.linearRampToValueAtTime(0.14, ahora + 0.08);
-    ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.52);
-
-    osc.connect(filtro);
-    filtro.connect(ganancia);
-    ganancia.connect(ctx.destination);
-    osc.start(ahora);
-    osc.stop(ahora + 0.54);
-
-    // 2. Pasos sobre madera al cruzar (0.48s, 0.72s, 0.94s)
-    const tiemposPasos = [0.48, 0.72, 0.94];
-    for (const offset of tiemposPasos) {
-      const pasoOsc = ctx.createOscillator();
-      const pasoGain = ctx.createGain();
-      pasoOsc.type = "triangle";
-      pasoOsc.frequency.setValueAtTime(125, ahora + offset);
-      pasoOsc.frequency.exponentialRampToValueAtTime(48, ahora + offset + 0.09);
-
-      pasoGain.gain.setValueAtTime(0.001, ahora + offset);
-      pasoGain.gain.linearRampToValueAtTime(0.24, ahora + offset + 0.015);
-      pasoGain.gain.exponentialRampToValueAtTime(0.001, ahora + offset + 0.11);
-
-      pasoOsc.connect(pasoGain);
-      pasoGain.connect(ctx.destination);
-      pasoOsc.start(ahora + offset);
-      pasoOsc.stop(ahora + offset + 0.12);
-    }
+    window.setTimeout(() => {
+      try {
+        const audioPasos = new Audio(sonidoPasosUrl);
+        audioPasos.volume = 0.85;
+        audioPasos.play().catch(() => {});
+        window.setTimeout(() => {
+          audioPasos.pause();
+          audioPasos.currentTime = 0;
+        }, DURACION_PASOS_MS);
+      } catch {
+        // Ignorar si el navegador bloquea audio
+      }
+    }, RETRASO_PASOS_MS);
   } catch {
     // Si el navegador bloquea audio, continuar la animacion sin error
   }

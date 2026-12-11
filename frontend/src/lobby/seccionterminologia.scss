@@ -199,3 +199,93 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Pestanas principales del compendio (Terminologia, Razas, Clases, Sub-razas, Sub-Clases, Trasfondos) */
+.terminologia-tabs-principales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(211, 167, 98, 0.35);
+}
+
+.terminologia-tab-principal {
+  padding: 8px 16px;
+  border: 1px solid rgba(211, 167, 98, 0.45);
+  border-radius: 7px;
+  background: rgba(24, 17, 11, 0.85);
+  color: #d8c7a8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+
+  &:hover {
+    border-color: #e6be73;
+    color: #fff6e0;
+  }
+
+  &.activo {
+    background: linear-gradient(180deg, #9e6b2f 0%, #6d461b 100%);
+    border-color: #f0ca7d;
+    color: #fff9ec;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.bestiario-card-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.bestiario-icono-raza {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.bestiario-emblema-clase {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a4420, #1f140c);
+  border: 2px solid #d4a657;
+  color: #f8e7c2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, serif;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.bestiario-submeta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #6b4e2b;
+  font-weight: 600;
+}
+
+.bestiario-dato {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #2f2011;
+
+  strong {
+    color: #6c3b14;
+  }
+}

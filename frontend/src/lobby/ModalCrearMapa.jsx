@@ -12,8 +12,8 @@ const EFECTOS_AMBIENTALES = [
   "Nieve",
   "Cenizas y brasas",
   "Luz de antorchas",
-  "Oscuridad magica",
-  "Tormenta electrica",
+  "Oscuridad mágica",
+  "Tormenta eléctrica",
 ];
 
 const SONIDOS_AMBIENTALES = [
@@ -77,7 +77,7 @@ export default function ModalCrearMapa({
 }) {
   const [nombre, setNombre] = useState(mapaInicial?.nombre || "");
   const [campania, setCampania] = useState(
-    mapaInicial?.campania || campanias[0]?.nombre || "Sin campania"
+    mapaInicial?.campania || campanias[0]?.nombre || "Sin campaña"
   );
   const [tipoMapa, setTipoMapa] = useState(mapaInicial?.tipoMapa || "Escenografia");
   const [imagenUrl, setImagenUrl] = useState(mapaInicial?.imagenUrl || "");
@@ -342,11 +342,11 @@ export default function ModalCrearMapa({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Creacion de mapa"
+        aria-label="Creación de mapa"
       >
         <header className="camp-cabecera">
           <div>
-            <h3>{mapaInicial ? "EDITAR MAPA" : "CREACION DE MAPA"}</h3>
+            <h3>{mapaInicial ? "EDITAR MAPA" : "CREACIÓN DE MAPA"}</h3>
             <small>Sube una imagen en alta resolucion, configura ambiente y acomoda los NPCs.</small>
           </div>
           <button type="button" className="dnd-cerrar" onClick={onCerrar} aria-label="Cerrar">
@@ -375,7 +375,7 @@ export default function ModalCrearMapa({
                     <option key={c.id} value={c.nombre}>{c.nombre}</option>
                   ))
                 ) : (
-                  <option value="Sin campania">Sin campania</option>
+                  <option value="Sin campaña">Sin campaña</option>
                 )}
               </select>
             </label>

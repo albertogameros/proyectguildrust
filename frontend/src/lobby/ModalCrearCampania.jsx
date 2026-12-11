@@ -26,7 +26,7 @@ const EDICIONES_DND = [
 ];
 
 const TIPOS_CAMPANIA = [
-  "Campana larga",
+  "Campaña larga",
   "One-Shot",
   "Lineal",
   "Sandbox",
@@ -78,7 +78,7 @@ export default function ModalCrearCampania({
   const [monedaPlatino, setMonedaPlatino] = useState(campaniaInicial?.monedaPlatino ?? false);
   const [temasSensibles, setTemasSensibles] = useState(campaniaInicial?.temasSensibles || []);
   const [tipoCampania, setTipoCampania] = useState(
-    campaniaInicial?.tipoCampania || "Campana larga"
+    campaniaInicial?.tipoCampania || "Campaña larga"
   );
   const [privacidad, setPrivacidad] = useState(campaniaInicial?.privacidad || "publica");
   const [tokenInvitacion] = useState(
@@ -108,7 +108,7 @@ export default function ModalCrearCampania({
   );
   const [reglasMuerteDescanso, setReglasMuerteDescanso] = useState(
     campaniaInicial?.reglasMuerteDescanso ||
-      "Salvaciones de muerte estandar 5e. Descanso corto (1h) y descanso largo (8h)."
+      "Salvaciones de muerte estándar 5e. Descanso corto (1h) y descanso largo (8h)."
   );
 
   const enlaceInvitacion = construirEnlaceInvitacion(tokenInvitacion);
@@ -194,11 +194,11 @@ export default function ModalCrearCampania({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Creacion de campania"
+        aria-label="Creación de campaña"
       >
         <header className="camp-cabecera">
           <div>
-            <h3>{campaniaInicial ? "EDITAR CAMPANIA" : "CREACION DE CAMPANIA"}</h3>
+            <h3>{campaniaInicial ? "EDITAR CAMPAÑA" : "CREACIÓN DE CAMPAÑA"}</h3>
             <small>
               Estado automatico: <strong>{campaniaInicial?.estado || "EN ESPERA"}</strong> (cambia a
               INICIADA al abrir la partida)
@@ -212,7 +212,7 @@ export default function ModalCrearCampania({
         <form className="camp-formulario" onSubmit={manejarEnvio}>
           {/* Seccion 1: Identidad e imagen */}
           <section className="camp-seccion">
-            <h4 className="camp-seccion-titulo">Identidad de la campania</h4>
+            <h4 className="camp-seccion-titulo">Identidad de la campaña</h4>
 
             <RecortadorRetrato imagenActual={imagen} onRecorteListo={setImagen} />
 
@@ -252,7 +252,7 @@ export default function ModalCrearCampania({
 
           {/* Seccion 2: Configuracion de partida */}
           <section className="camp-seccion">
-            <h4 className="camp-seccion-titulo">Configuracion de la partida</h4>
+            <h4 className="camp-seccion-titulo">Configuración de la partida</h4>
 
             <div className="camp-grid-2 camp-alinear-centro">
               <div className="camp-campo">
@@ -262,7 +262,7 @@ export default function ModalCrearCampania({
                     {dificultad}/5 - {ETIQUETAS_DIFICULTAD[dificultad]}
                   </strong>
                 </span>
-                <div className="camp-estrellas-iconos" role="radiogroup" aria-label="Dificultad de la campania">
+                <div className="camp-estrellas-iconos" role="radiogroup" aria-label="Dificultad de la campaña">
                   {[1, 2, 3, 4, 5].map((valor) => {
                     const activa = valor <= dificultad;
                     return (
@@ -329,7 +329,7 @@ export default function ModalCrearCampania({
               <label className="camp-campo">
                 Privacidad
                 <select value={privacidad} onChange={(e) => setPrivacidad(e.target.value)}>
-                  <option value="publica">Publica (visible en el tablon)</option>
+                  <option value="publica">Publica (visible en el tablón)</option>
                   <option value="privada">Privada (solo invitados aceptados)</option>
                 </select>
               </label>
@@ -350,7 +350,7 @@ export default function ModalCrearCampania({
             {privacidad === "privada" ? (
               <div className="camp-invitacion-bloque">
                 <div className="camp-invitacion-info">
-                  <strong>Invitacion privada mediante enlace y codigo QR</strong>
+                  <strong>Invitación privada mediante enlace y código QR</strong>
                   <small>
                     Comparte este enlace o codigo QR con tus jugadores para que se unan a la
                     campania ({import.meta.env.DEV ? "servidor local de desarrollo" : "URL oficial de produccion"}).
@@ -360,7 +360,7 @@ export default function ModalCrearCampania({
                       type="text"
                       readOnly
                       value={enlaceInvitacion}
-                      aria-label="Enlace de invitacion a la campania"
+                      aria-label="Enlace de invitación a la campaña"
                       onFocus={(e) => e.target.select()}
                     />
                     <button
@@ -376,7 +376,7 @@ export default function ModalCrearCampania({
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
-                      alt="Codigo QR de invitacion a la campania"
+                      alt="Código QR de invitación a la campaña"
                       width={136}
                       height={136}
                     />
@@ -547,7 +547,7 @@ export default function ModalCrearCampania({
               Cancelar
             </button>
             <button type="submit" className="dnd-btn-forjar">
-              {campaniaInicial ? "GUARDAR CAMBIOS DE CAMPANIA" : "PUBLICAR CAMPANIA"}
+              {campaniaInicial ? "GUARDAR CAMBIOS DE CAMPAÑA" : "PUBLICAR CAMPAÑA"}
             </button>
           </div>
         </form>

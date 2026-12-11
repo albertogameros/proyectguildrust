@@ -96,7 +96,7 @@ export default function SesionInGame({
   const [dialogoPublicado, setDialogoPublicado] = useState(null);
   const [textoNarracion, setTextoNarracion] = useState("");
   const [narracionPublicada, setNarracionPublicada] = useState(
-    campania.descripcion || "La sesion ha comenzado..."
+    campania.descripcion || "La sesión ha comenzado..."
   );
 
   // --- MUNDO / COMBATE: Mapa, zoom, pan, rotacion y fichas ---
@@ -174,7 +174,7 @@ export default function SesionInGame({
         carisma: 10,
         monedas: { pc: 0, pp: 10, pe: 0, po: 15, ppt: 0 },
         inventario: [
-          { id: "inv-1", nombre: "Pocion de Curacion", cantidad: 2, peso: 0.5, equipado: false },
+          { id: "inv-1", nombre: "Pocion de Curación", cantidad: 2, peso: 0.5, equipado: false },
           { id: "inv-2", nombre: "Espada Larga", cantidad: 1, peso: 3, equipado: true },
         ],
       }
@@ -452,7 +452,7 @@ export default function SesionInGame({
         },
         {
           id: "tirada",
-          etiqueta: "Tirada de accion",
+          etiqueta: "Tirada de acción",
           icono: "🎲",
           onClick: () => {
             const resultado = Math.floor(Math.random() * 20) + 1;
@@ -953,7 +953,7 @@ export default function SesionInGame({
                 setIndiceEtapa(nuevo);
                 if (nuevo !== 3) setTelonCerrado(false);
               }}
-              aria-label="Control de estatus de la sesion"
+              aria-label="Control de estatus de la sesión"
             />
           </div>
         )}
@@ -1028,7 +1028,7 @@ export default function SesionInGame({
               <form className="dm-form-diapo" onSubmit={agregarDiapositiva}>
                 <input
                   type="text"
-                  placeholder="Titulo de diapositiva"
+                  placeholder="Título de diapositiva"
                   value={nuevaDiapoTitulo}
                   onChange={(e) => setNuevaDiapoTitulo(e.target.value)}
                 />
@@ -1039,7 +1039,7 @@ export default function SesionInGame({
                   onChange={(e) => setNuevaDiapoUrl(e.target.value)}
                 />
                 <select value={nuevaDiapoTipo} onChange={(e) => setNuevaDiapoTipo(e.target.value)}>
-                  <option value="imagen">Imagen / Animacion</option>
+                  <option value="imagen">Imagen / Animación</option>
                   <option value="video">Video</option>
                 </select>
                 <button type="submit" className="boton-dorado">Proyectar</button>
@@ -1181,7 +1181,7 @@ export default function SesionInGame({
               </div>
               <div className="dm-npcs-scroll">
                 {npcs.length === 0 ? (
-                  <p className="flotante-vacio">No hay NPCs creados en esta campania.</p>
+                  <p className="flotante-vacio">No hay NPCs creados en esta campaña.</p>
                 ) : (
                   npcs.map((n) => {
                     const activo = npcsEnEscenaIds.includes(n.id);
@@ -1304,7 +1304,7 @@ export default function SesionInGame({
                   <textarea
                     ref={textareaNarracionRef}
                     rows={3}
-                    placeholder="Describe el entorno, pistas o sucesos relevantes... (Enter para enviar, Shift+Enter salto de linea)"
+                    placeholder="Describe el entorno, pistas o sucesos relevantes... (Enter para enviar, Shift+Enter salto de línea)"
                     value={textoNarracion}
                     onChange={(e) => setTextoNarracion(e.target.value)}
                     onKeyDown={(e) => {
@@ -1511,7 +1511,7 @@ export default function SesionInGame({
                     <ImagenProyecto src={mapaActual.imagenUrl} alt={mapaActual.nombre} className="mapa-lienzo-img" />
                   ) : (
                     <div className="mapa-lienzo-vacio">
-                      {mapaActual ? mapaActual.nombre : "Sin mapa cargado en la campania"}
+                      {mapaActual ? mapaActual.nombre : "Sin mapa cargado en la campaña"}
                     </div>
                   )}
                 </div>
@@ -1576,7 +1576,7 @@ export default function SesionInGame({
             {esDm && (
               <aside className="mundo-zona-fuera-dm">
                 <div className="mundo-panel-mapas-dm">
-                  <h4>Mapas de la campania</h4>
+                  <h4>Mapas de la campaña</h4>
                   <label className="mundo-selector-mapa-label">
                     <select
                       className="mundo-select-mapa"
@@ -1683,8 +1683,8 @@ export default function SesionInGame({
             {!telonCerrado ? (
               esDm ? (
                 <div className="epilogo-panel-dm">
-                  <h3>Epilogo — Cierre de sesion</h3>
-                  <p>Selecciona la animacion de telon para cerrar el tablero para todos.</p>
+                  <h3>Epilogo — Cierre de sesión</h3>
+                  <p>Selecciona la animación de telon para cerrar el tablero para todos.</p>
                   <div className="camp-chips">
                     {ANIMACIONES_TELON.map((a) => (
                       <button
@@ -1722,7 +1722,7 @@ export default function SesionInGame({
               )
             ) : (
               <div className="epilogo-fin">
-                <h2>Fin de la sesion</h2>
+                <h2>Fin de la sesión</h2>
                 <p>Gracias por participar en {campania.nombre}.</p>
                 <button type="button" className="boton-dorado" onClick={onSalirSesion}>
                   Salir de la sesion
@@ -1914,7 +1914,7 @@ export default function SesionInGame({
           onCerrar={() => setVentanaInventarioAbierta(false)}
         >
           {(personajeActivo.inventario || []).length === 0 ? (
-            <p className="flotante-vacio">Tu inventario esta vacio.</p>
+            <p className="flotante-vacio">Tu inventario esta vacío.</p>
           ) : (
             <ul className="flotante-inv-lista">
               {(personajeActivo.inventario || []).map((item) => (
@@ -2033,7 +2033,7 @@ export default function SesionInGame({
         className={`panel-logs-interaccion ${esDm ? "lado-izquierdo" : "lado-derecho"} ${
           panelLogsAbierto ? "abierto" : ""
         }`}
-        aria-label="Panel de interaccion y logs de la sesion"
+        aria-label="Panel de interaccion y logs de la sesión"
       >
         <header className="panel-logs-cabecera">
           <div>

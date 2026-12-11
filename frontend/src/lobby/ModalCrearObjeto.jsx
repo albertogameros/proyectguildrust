@@ -36,8 +36,8 @@ const FACTOR_A_ORO = {
 
 const MODOS_ACTIVACION = [
   { id: "Pasivo", desc: "Funciona con solo llevarlo puesto o empunado" },
-  { id: "Activo", desc: "Requiere Accion, Accion Adicional o palabra de mando" },
-  { id: "Cargas", desc: "Numero limitado de cargas recuperables al amanecer" },
+  { id: "Activo", desc: "Requiere Acción, Acción Adicional o palabra de mando" },
+  { id: "Cargas", desc: "Número limitado de cargas recuperables al amanecer" },
   { id: "Consumible", desc: "Se destruye o pierde su magia tras un solo uso" },
 ];
 
@@ -58,14 +58,14 @@ const ESPACIOS_EQUIPAMIENTO = [
 const BONIFICADORES_OPCIONES = [
   "Fuerza +1",
   "Destreza +1",
-  "Constitucion +1",
+  "Constitución +1",
   "Inteligencia +1",
-  "Sabiduria +1",
+  "Sabiduría +1",
   "Carisma +1",
   "CA +1",
   "Ataque +1",
   "Sigilo +2",
-  "Percepcion +2",
+  "Percepción +2",
   "Atletismo +2",
   "Salvaciones +1",
 ];
@@ -190,11 +190,11 @@ export default function ModalCrearObjeto({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Creacion de objeto"
+        aria-label="Creación de objeto"
       >
         <header className="camp-cabecera">
           <div>
-            <h3>{objetoInicial ? "EDITAR OBJETO DEL COFRE" : "CREACION DE OBJETO"}</h3>
+            <h3>{objetoInicial ? "EDITAR OBJETO DEL COFRE" : "CREACIÓN DE OBJETO"}</h3>
             <small>
               Configura rareza, atributos por tipo, cargas, espacio de equipamiento y maldiciones.
             </small>
@@ -222,7 +222,7 @@ export default function ModalCrearObjeto({
             <label className="camp-campo">
               Campania
               <select value={campania} onChange={(e) => setCampania(e.target.value)}>
-                <option value="General (todas)">General (todas las campanias del DM)</option>
+                <option value="General (todas)">General (todas las campañas del DM)</option>
                 {campanias.map((c) => (
                   <option key={c.id} value={c.nombre}>{c.nombre}</option>
                 ))}
@@ -442,7 +442,7 @@ export default function ModalCrearObjeto({
             <div className="obj-maldicion-entrada">
               <input
                 type="text"
-                placeholder="Ej. No puede soltar el arma, Desventaja en salvaciones de Sabiduria..."
+                placeholder="Ej. No puede soltar el arma, Desventaja en salvaciones de Sabiduría..."
                 value={nuevaMaldicion}
                 onChange={(e) => setNuevaMaldicion(e.target.value)}
                 onKeyDown={(e) => {

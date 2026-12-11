@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import ImagenProyecto from "../componentes/imagenproyecto";
+import HojaPersonajeDnd5e from "./HojaPersonajeDnd5e";
+import MenuContextual, { calcularPosicionMenu } from "./MenuContextual";
+import { useJerarquiaModal } from "../utilidades/jerarquiaModales";
 import "./modalGestionMesas.scss";
 
 function generarIdMesa() {
@@ -51,7 +54,7 @@ function resolverPersonajeJugador(nombreJugador, campania, personajes = []) {
     (pj) =>
       Array.isArray(pj.campaniasDedicadas) &&
       pj.campaniasDedicadas.some(
-        (c) => String(c || "").trim().toLowerCase() === String(campania.nombre || "").trim().toLowerCase(),
+        (c) => String(c || "").trim().toLowerCase() === String(campaña.nombre || "").trim().toLowerCase(),
       ),
   );
   const elegido = enEstaCampania || delJugador[0];
@@ -67,10 +70,38 @@ function resolverPersonajeJugador(nombreJugador, campania, personajes = []) {
  * - Derecha arriba (9/12, 70% alto): Panel scrolleable de mesas rectangulares de madera.
  * - Derecha abajo (9/12, 30% alto): Panel de edicion de la mesa seleccionada.
  */
+function obtenerFotoPerfilUsuario(nombreUsuario, perfilActual) {
+  const objetivo = String(nombreUsuario || "").trim().toLowerCase();
+  if (!objetivo) return "";
+  if (
+    perfilActual &&
+    String(perfilActual.nombre_usuario || "").trim().toLowerCase() === objetivo
+  ) {
+    return perfilActual.fotoPerfil || perfilActual.retrato || "";
+  }
+  try {
+    const raw = window.localStorage.getItem("guild_cuentas_dev_v1");
+    if (raw) {
+      const cuentas = JSON.parse(raw);
+      if (Array.isArray(cuentas)) {
+        const cuenta = cuentas.find(
+          (c) => String(c?.nombre_usuario || "").trim().toLowerCase() === objetivo,
+        );
+        if (cuenta) return cuenta.fotoPerfil || cuenta.retrato || "";
+      }
+    }
+  } catch {
+    // Ignorar error de lectura de localStorage
+  }
+  return "";
+}
+
 export default function ModalGestionMesas({
   campania,
+  perfil = null,
   personajes = [],
   onGuardarMesas,
+  onEnviarNotificacion,
   onCerrar,
 }) {
   const [mesas, setMesas] = useState(() =>
@@ -86,6 +117,74 @@ export default function ModalGestionMesas({
   const [mesaHoverId, setMesaHoverId] = useState(null);
   const [hoverColumnaJugadores, setHoverColumnaJugadores] = useState(false);
   const [guardadoAviso, setGuardadoAviso] = useState("");
+  const [menuContextualJugador, setMenuContextualJugador] = useState(null);
+  const [hojaSoloLectura, setHojaSoloLectura] = useState(null);
+  const [modalNotificarJugador, setModalNotificarJugador] = useState(null);
+  const [textoNotificacion, setTextoNotificacion] = useState("");
+  const { zIndex: zIndexMesas } = useJerarquiaModal(true, onCerrar);
+  const { zIndex: zIndexNotificar } = useJerarquiaModal(
+    Boolean(modalNotificarJugador),
+    () => setModalNotificarJugador(null),
+  );
+
+  function buscarPersonajeDeFicha(ficha) {
+    if (!ficha) return null;
+    const objetivoUsuario = String(ficha.nombreJugador || "").trim().toLowerCase();
+    const objetivoPersonaje = String(ficha.nombrePersonaje || "").trim().toLowerCase();
+    if (objetivoPersonaje) {
+      const exacto = personajes.find(
+        (pj) => String(pj?.nombre || "").trim().toLowerCase() === objetivoPersonaje,
+      );
+      if (exacto) return exacto;
+    }
+    const porDuenio = personajes.find((pj) => {
+      const duenio = String(
+        pj.propietario || pj.nombreUsuario || pj.usuario || pj.creador || "",
+      )
+        .trim()
+        .toLowerCase();
+      return duenio === objetivoUsuario;
+    });
+    if (porDuenio) return porDuenio;
+    return {
+      id: `pj-vista-${ficha.nombreJugador}`,
+      nombre: ficha.nombrePersonaje || ficha.nombreJugador,
+      propietario: ficha.nombreJugador,
+      imagenUrl: ficha.imagenMostrar || "",
+      nivel: 1,
+      raza: "Humano",
+      clase: "Guerrero",
+    };
+  }
+
+  function abrirMenuJugador(evento, ficha) {
+    evento.preventDefault();
+    evento.stopPropagation();
+    const pos = calcularPosicionMenu(evento.clientX, evento.clientY, 220, 120);
+    setMenuContextualJugador({ ficha, ...pos });
+  }
+
+  function enviarNotificacionCorreccion(evento) {
+    evento.preventDefault();
+    if (!modalNotificarJugador) return;
+    const mensajeLimpio = textoNotificacion.trim();
+    if (!mensajeLimpio) return;
+    const notificacion = {
+      id: `notif-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      usuario_envia: perfil?.nombre_usuario || campania?.dm || "DM",
+      usuario_recibe: modalNotificarJugador.nombreJugador,
+      mensaje: mensajeLimpio,
+      tipo: "Correccion de hoja",
+      fecha: new Date().toISOString(),
+      visto: false,
+    };
+    if (typeof onEnviarNotificacion === "function") {
+      onEnviarNotificacion(notificacion);
+    }
+    setTextoNotificacion("");
+    setModalNotificarJugador(null);
+    setGuardadoAviso(`Notificacion enviada a ${notificacion.usuario_recibe}`);
+  }
 
   // Cerrar con Escape
   useEffect(() => {
@@ -108,13 +207,20 @@ export default function ModalGestionMesas({
     );
     const mapa = new Map();
 
-    for (const entrada of [...inscritos, ...invitados]) {
+    const dmNombre = String(campania?.dm || "").trim();
+    const entradas = [
+      ...(dmNombre ? [dmNombre] : []),
+      ...inscritos,
+      ...invitados,
+    ];
+    for (const entrada of entradas) {
       const nombreJugador =
         typeof entrada === "string"
           ? entrada.trim()
           : String(entrada?.usuario || entrada?.nombreJugador || entrada?.nombre || "").trim();
       if (!nombreJugador || mapa.has(nombreJugador.toLowerCase())) continue;
 
+      const esDm = Boolean(dmNombre && nombreJugador.toLowerCase() === dmNombre.toLowerCase());
       const sol = solicitudPorUsuario.get(nombreJugador.toLowerCase());
       const desdePersonajes = resolverPersonajeJugador(nombreJugador, campania, personajes);
       const nombrePersonaje =
@@ -129,17 +235,22 @@ export default function ModalGestionMesas({
           (entrada?.imagenPersonaje || entrada?.imagenUrl || entrada?.imagen || entrada?.retrato)) ||
         desdePersonajes.imagenPersonaje ||
         "";
+      const fotoPerfil =
+        sol?.fotoPerfil ||
+        (typeof entrada === "object" && entrada?.fotoPerfil) ||
+        obtenerFotoPerfilUsuario(nombreJugador, perfil);
 
       mapa.set(nombreJugador.toLowerCase(), {
         id: nombreJugador,
         nombreJugador,
+        esDm,
         nombrePersonaje,
-        imagenPersonaje,
+        imagenMostrar: nombrePersonaje && imagenPersonaje ? imagenPersonaje : fotoPerfil || imagenPersonaje,
       });
     }
 
     return Array.from(mapa.values());
-  }, [campania, personajes]);
+  }, [campania, personajes, perfil]);
 
   const fichaPorNombre = useMemo(() => {
     const mapa = new Map();
@@ -280,7 +391,7 @@ export default function ModalGestionMesas({
   }
 
   const contenido = (
-    <div className="modal-mesas-fondo" onClick={onCerrar}>
+    <div className="modal-mesas-fondo" style={{ zIndex: zIndexMesas }} onClick={onCerrar}>
       <div
         className="modal-mesas-contenedor"
         role="dialog"
@@ -298,7 +409,7 @@ export default function ModalGestionMesas({
             type="button"
             className="modal-mesas-cerrar"
             onClick={onCerrar}
-            aria-label="Cerrar gestion de mesas"
+            aria-label="Cerrar gestión de mesas"
           >
             ✕
           </button>
@@ -328,8 +439,8 @@ export default function ModalGestionMesas({
               {fichasSinAsignar.length === 0 ? (
                 <div className="panel-fichas-vacio">
                   {fichasJugadores.length === 0
-                    ? "No hay jugadores aceptados en esta campania."
-                    : "Todos los jugadores aceptados estan asignados a una mesa."}
+                    ? "No hay jugadores aceptados en esta campaña."
+                    : "Todos los jugadores aceptados están asignados a una mesa."}
                 </div>
               ) : (
                 fichasSinAsignar.map((ficha) => (
@@ -341,13 +452,21 @@ export default function ModalGestionMesas({
                     draggable
                     onDragStart={(e) => manejarDragStart(e, ficha.nombreJugador)}
                     onDragEnd={manejarDragEnd}
-                    title={`Arrastra a ${ficha.nombreJugador} hacia una mesa`}
+                    onContextMenu={(e) => abrirMenuJugador(e, ficha)}
+                    title={`Arrastra a ${ficha.nombreJugador} hacia una mesa · Clic derecho: opciones`}
                   >
-                    <div className="ficha-jugador-nombre">{ficha.nombreJugador}</div>
+                    <div className="ficha-jugador-nombre">
+                      {ficha.esDm && (
+                        <span className="ficha-corona-dm" title="Dungeon Master" aria-label="DM">
+                          👑
+                        </span>
+                      )}{" "}
+                      {ficha.nombreJugador}
+                    </div>
                     <div className="ficha-jugador-imagen-marco">
-                      {ficha.imagenPersonaje ? (
+                      {ficha.imagenMostrar ? (
                         <ImagenProyecto
-                          src={ficha.imagenPersonaje}
+                          src={ficha.imagenMostrar}
                           alt={ficha.nombrePersonaje || ficha.nombreJugador}
                           className="ficha-jugador-imagen"
                         />
@@ -370,7 +489,7 @@ export default function ModalGestionMesas({
             <section className="panel-mesas-zona">
               <div className="panel-mesas-barra">
                 <div className="panel-mesas-barra-titulo">
-                  <h4>Mesas de la campania</h4>
+                  <h4>Mesas de la campaña</h4>
                   <span className="panel-contador">{mesas.length}</span>
                 </div>
                 <button type="button" className="btn-crear-mesa" onClick={crearMesa}>
@@ -381,7 +500,7 @@ export default function ModalGestionMesas({
               <div className="panel-mesas-grid">
                 {mesas.length === 0 ? (
                   <div className="panel-mesas-vacio">
-                    <p>Aun no hay mesas creadas para esta campania.</p>
+                    <p>Aun no hay mesas creadas para esta campaña.</p>
                     <button type="button" className="btn-crear-mesa" onClick={crearMesa}>
                       Crear primera mesa
                     </button>
@@ -419,15 +538,20 @@ export default function ModalGestionMesas({
                             </span>
                           ) : (
                             mesa.listaJugadores.map((nombreJugador) => {
+                              const dmNombre = String(campania?.dm || "").trim().toLowerCase();
+                              const esDmFicha = Boolean(
+                                dmNombre && String(nombreJugador).trim().toLowerCase() === dmNombre,
+                              );
                               const ficha = fichaPorNombre.get(nombreJugador) || {
                                 nombreJugador,
+                                esDm: esDmFicha,
                                 nombrePersonaje: "",
-                                imagenPersonaje: "",
+                                imagenMostrar: obtenerFotoPerfilUsuario(nombreJugador, perfil),
                               };
                               return (
                                 <div
                                   key={nombreJugador}
-                                  className="mesa-jugador-ficha"
+                                  className={`mesa-jugador-ficha ${ficha.esDm ? "es-dm" : ""}`}
                                   draggable
                                   onDragStart={(e) => {
                                     e.stopPropagation();
@@ -435,24 +559,34 @@ export default function ModalGestionMesas({
                                   }}
                                   onDragEnd={manejarDragEnd}
                                   onClick={(e) => e.stopPropagation()}
-                                  title={`${ficha.nombreJugador}${
+                                  onContextMenu={(e) => abrirMenuJugador(e, ficha)}
+                                  title={`${ficha.esDm ? "👑 DM: " : ""}${ficha.nombreJugador}${
                                     ficha.nombrePersonaje ? ` — ${ficha.nombrePersonaje}` : ""
                                   }`}
                                 >
-                                  <button
-                                    type="button"
-                                    className="mesa-jugador-quitar"
-                                    onClick={() => quitarJugadorDeMesa(nombreJugador)}
-                                    title="Devolver jugador a la columna"
-                                    aria-label={`Quitar a ${ficha.nombreJugador} de la mesa`}
-                                  >
-                                    ✕
-                                  </button>
-                                  <div className="mesa-jugador-nombre">{ficha.nombreJugador}</div>
+                                  {!ficha.esDm && (
+                                    <button
+                                      type="button"
+                                      className="mesa-jugador-quitar"
+                                      onClick={() => quitarJugadorDeMesa(nombreJugador)}
+                                      title="Devolver jugador a la columna"
+                                      aria-label={`Quitar a ${ficha.nombreJugador} de la mesa`}
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                  <div className="mesa-jugador-nombre">
+                                    {ficha.esDm && (
+                                      <span className="ficha-corona-dm" title="Dungeon Master" aria-label="DM">
+                                        👑
+                                      </span>
+                                    )}{" "}
+                                    {ficha.nombreJugador}
+                                  </div>
                                   <div className="mesa-jugador-imagen-marco">
-                                    {ficha.imagenPersonaje ? (
+                                    {ficha.imagenMostrar ? (
                                       <ImagenProyecto
-                                        src={ficha.imagenPersonaje}
+                                        src={ficha.imagenMostrar}
                                         alt={ficha.nombrePersonaje || ficha.nombreJugador}
                                         className="mesa-jugador-imagen"
                                       />
@@ -487,7 +621,7 @@ export default function ModalGestionMesas({
                 <h4>
                   {mesaSeleccionada
                     ? `Editando Mesa #${mesaSeleccionada.numero_mesa}`
-                    : "Panel de edicion de mesa"}
+                    : "Panel de edición de mesa"}
                 </h4>
                 {guardadoAviso && <span className="panel-edicion-aviso">{guardadoAviso}</span>}
               </div>
@@ -508,7 +642,7 @@ export default function ModalGestionMesas({
                     </label>
 
                     <label className="campo-edicion-corto">
-                      <span>Sesion</span>
+                      <span>Sesión</span>
                       <input
                         type="number"
                         min={1}
@@ -555,6 +689,117 @@ export default function ModalGestionMesas({
           </div>
         </div>
       </div>
+
+      {/* Menu contextual con clic derecho sobre cualquier ficha de jugador */}
+      {menuContextualJugador && (
+        <div
+          className="modal-mesas-capa-menu"
+          onClick={() => setMenuContextualJugador(null)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenuContextualJugador(null);
+          }}
+        >
+          <MenuContextual
+            x={menuContextualJugador.x}
+            y={menuContextualJugador.y}
+            titulo={menuContextualJugador.ficha.nombreJugador}
+            ariaLabel={`Acciones para ${menuContextualJugador.ficha.nombreJugador}`}
+            opciones={[
+              {
+                etiqueta: "Ver Hoja",
+                icono: "editar",
+                onClick: () => {
+                  const ficha = menuContextualJugador.ficha;
+                  setMenuContextualJugador(null);
+                  setHojaSoloLectura(buscarPersonajeDeFicha(ficha));
+                },
+              },
+              {
+                etiqueta: "Notificar cambio",
+                icono: "nuevo",
+                onClick: () => {
+                  const ficha = menuContextualJugador.ficha;
+                  setMenuContextualJugador(null);
+                  setTextoNotificacion("");
+                  setModalNotificarJugador(ficha);
+                },
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {/* Hoja de personaje en modo solo lectura para el DM */}
+      {hojaSoloLectura && (
+        <HojaPersonajeDnd5e
+          personaje={hojaSoloLectura}
+          soloLectura={true}
+          onCerrar={() => setHojaSoloLectura(null)}
+        />
+      )}
+
+      {/* Modal flotante de notificacion de correccion de hoja (solo texto) */}
+      {modalNotificarJugador &&
+        createPortal(
+          <div
+            className="modal-notificar-fondo"
+            style={{ zIndex: zIndexNotificar }}
+            onClick={() => setModalNotificarJugador(null)}
+          >
+            <form
+              className="modal-notificar-panel"
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={enviarNotificacionCorreccion}
+            >
+              <header className="modal-notificar-cabecera">
+                <div>
+                  <h4>Notificar cambio · Correccion de hoja</h4>
+                  <small>
+                    Para: <strong>{modalNotificarJugador.nombreJugador}</strong>
+                    {modalNotificarJugador.nombrePersonaje
+                      ? ` (${modalNotificarJugador.nombrePersonaje})`
+                      : ""}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="modal-mesas-cerrar"
+                  onClick={() => setModalNotificarJugador(null)}
+                  aria-label="Cerrar modal de notificación"
+                >
+                  ✕
+                </button>
+              </header>
+
+              <label className="modal-notificar-campo">
+                <span>Correcciones a realizar en la hoja de personaje</span>
+                <textarea
+                  rows={5}
+                  required
+                  placeholder="Escribe las correcciones o ajustes que debe realizar el jugador..."
+                  value={textoNotificacion}
+                  onChange={(e) => setTextoNotificacion(e.target.value)}
+                  autoFocus
+                />
+              </label>
+
+              <div className="modal-notificar-acciones">
+                <button
+                  type="button"
+                  className="btn-eliminar-mesa"
+                  onClick={() => setModalNotificarJugador(null)}
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-guardar-mesas">
+                  Enviar notificacion
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 

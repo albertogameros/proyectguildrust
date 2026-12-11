@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-semiorco" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#354a2c" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-semiorco)" stroke="#d4b483" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#d4b483" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M21 26c0-7 5-11 11-11s11 4 11 11v10c0 6-5 11-11 11s-11-5-11-11V26z" fill="none" stroke="#e9f0e4" stroke-width="2.5"/>
+          <path d="M25 40l-2-7 4 4M39 40l2-7-4 4" fill="none" stroke="#d4b483" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M25 25l5 2M39 25l-5 2" stroke="#d4b483" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

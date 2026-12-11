@@ -5,12 +5,12 @@ import {
   GRUPOS_SONIDOS_PREDETERMINADOS,
   LISTA_FXS_PREDETERMINADOS,
   LISTA_SONIDOS_PREDETERMINADOS,
-} from "./catalogoAssetsEfectos";
+} from "../../../src/CatalogosData/catalogoAssetsEfectos";
 
 export const CATEGORIAS_RECURSO = [
-  "Animacion de ambiente",
+  "Animación de ambiente",
   "Sonido de fondo",
-  "Animacion de combate",
+  "Animación de combate",
 ];
 
 export const MODOS_VIDEO = [
@@ -147,7 +147,7 @@ export function ReproductorTileset30Fps({
       <span className="efecto-tileset-meta">
         {imagenLista
           ? `Frame ${frameActual + 1} / ${totalFrames} · ${Math.round(FPS_TILESET * (Number(velocidad) || 1))} FPS (${velocidad}x)${bucle ? " · Bucle" : ""}`
-          : "Carga un tileset para ver la animacion a 30 FPS"}
+          : "Carga un tileset para ver la animación a 30 FPS"}
       </span>
     </div>
   );
@@ -208,9 +208,9 @@ export default function ModalCrearEfectoSonido({
     if (videoRef.current) videoRef.current.playbackRate = velocidad;
   }, [velocidad, audioUrl, videoUrl]);
 
-  const esAmbiente = categoria === "Animacion de ambiente";
+  const esAmbiente = categoria === "Animación de ambiente";
   const esSonidoFondo = categoria === "Sonido de fondo";
-  const esCombate = categoria === "Animacion de combate";
+  const esCombate = categoria === "Animación de combate";
 
   function reproducirSincronizado() {
     setClaveReinicio((k) => k + 1);
@@ -370,14 +370,14 @@ export default function ModalCrearEfectoSonido({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={recursoInicial ? "Editar efecto o sonido" : "Creacion de efecto o sonido"}
+        aria-label={recursoInicial ? "Editar efecto o sonido" : "Creación de efecto o sonido"}
       >
         <header className="camp-cabecera">
           <div>
             <h3>
               {recursoInicial
                 ? "EDITAR RECURSO DE SONIDO / EFECTO"
-                : "CREACION DE RECURSO DE SONIDO / EFECTO"}
+                : "CREACIÓN DE RECURSO DE SONIDO / EFECTO"}
             </h3>
             <small>
               Combina audio, animacion tileset (RPG Maker) a 30 FPS y video para potenciar tus sesiones.
@@ -439,7 +439,7 @@ export default function ModalCrearEfectoSonido({
           {/* Seccion dinamica: Animacion de ambiente */}
           {esAmbiente && (
             <section className="camp-seccion">
-              <h4 className="camp-seccion-titulo">Animacion de ambiente</h4>
+              <h4 className="camp-seccion-titulo">Animación de ambiente</h4>
 
               <div className="camp-grid-2">
                 <label className="camp-campo">
@@ -630,7 +630,7 @@ export default function ModalCrearEfectoSonido({
           {/* Seccion dinamica: Animacion de combate */}
           {esCombate && (
             <section className="camp-seccion">
-              <h4 className="camp-seccion-titulo">Animacion de combate</h4>
+              <h4 className="camp-seccion-titulo">Animación de combate</h4>
 
               <div className="camp-checks-fila">
                 <label>
@@ -672,7 +672,7 @@ export default function ModalCrearEfectoSonido({
                     value={fxPresetRuta}
                     onChange={(e) => manejarSeleccionFxPreset(e.target.value)}
                   >
-                    <option value="">-- Elegir animacion de combate --</option>
+                    <option value="">-- Elegir animación de combate --</option>
                     {LISTA_FXS_PREDETERMINADOS.map((fx) => (
                       <option key={fx.ruta} value={fx.ruta}>
                         {fx.nombre}
@@ -803,7 +803,7 @@ export default function ModalCrearEfectoSonido({
 
 /**
  * Modal de vista previa al dar clic normal sobre una ficha de efecto/sonido.
- * Si la categoria es "Animacion de combate", sincroniza automaticamente audio y animacion.
+ * Si la categoria es "Animación de combate", sincroniza automaticamente audio y animacion.
  */
 export function ModalVistaPreviaEfecto({
   recurso,
@@ -812,7 +812,7 @@ export function ModalVistaPreviaEfecto({
   onEliminar,
   onCerrar,
 }) {
-  const esCombate = recurso?.categoria === "Animacion de combate";
+  const esCombate = recurso?.categoria === "Animación de combate";
   const bucle = recurso?.bucle ?? true;
   const [reproduciendo, setReproduciendo] = useState(true);
   const [finalizada, setFinalizada] = useState(false);
@@ -919,7 +919,7 @@ export function ModalVistaPreviaEfecto({
 
           {recurso.tilesetUrl && (
             <section className="camp-seccion">
-              <h4 className="camp-seccion-titulo">Animacion Tileset (30 FPS)</h4>
+              <h4 className="camp-seccion-titulo">Animación Tileset (30 FPS)</h4>
               <div className="efecto-preview-centro">
                 <ReproductorTileset30Fps
                   src={recurso.tilesetUrl}

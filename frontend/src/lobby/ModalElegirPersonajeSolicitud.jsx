@@ -35,7 +35,7 @@ export default function ModalElegirPersonajeSolicitud({
       >
         <header className="modal-personaje-sol-cabecera">
           <div>
-            <h3>{modoEdicion ? "Elegir personaje para la solicitud" : "Solicitar entrar a la campania"}</h3>
+            <h3>{modoEdicion ? "Elegir personaje para la solicitud" : "Solicitar entrar a la campaña"}</h3>
             <p className="modal-personaje-sol-subtitulo">
               {campania?.nombre} — Haz clic en una ficha para{" "}
               {modoEdicion ? "asignar ese personaje" : "enviar tu solicitud con ese personaje"}.

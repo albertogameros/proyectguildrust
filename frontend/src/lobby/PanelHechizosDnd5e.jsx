@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { obtenerGruposCantripsPasivos } from "./cantripsPasivos5e";
+import { obtenerGruposCantripsPasivos } from "../../../src/CatalogosData/cantripsPasivos5e";
 
 // Tabla oficial de espacios de conjuro D&D 5e para lanzadores completos (Mago, Bardo, Clerigo, Druida, Hechicero)
 const ESPACIOS_LANZADOR_COMPLETO = {
@@ -209,12 +209,12 @@ export default function PanelHechizosDnd5e({
 
       <div className="hoja5e-magia-resumen">
         <div>
-          <span>Aptitud Magica</span>
+          <span>Aptitud Mágica</span>
           <strong>{aptitudEtiqueta}</strong>
           <small>Modificador {modAptitudTexto}</small>
         </div>
         <div>
-          <span>CD Tirada de Salvacion</span>
+          <span>CD Tirada de Salvación</span>
           <strong>{cdSalvacion}</strong>
           <small>8 + Comp. ({bonifCompTexto}) {modAptitudTexto}</small>
         </div>

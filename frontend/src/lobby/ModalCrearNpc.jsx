@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import RecortadorRetrato from "../componentes/RecortadorRetrato";
-import { ALINEAMIENTOS, ATRIBUTOS, RAZAS_5E, calcularModificador } from "./datosDnd5e";
+import { ALINEAMIENTOS, ATRIBUTOS, RAZAS_5E, calcularModificador } from "../../../src/CatalogosData/datosDnd5e";
 import "./modalCrearNpc.scss";
 
 const TIPOS_CRIATURA = [
@@ -57,7 +57,7 @@ export default function ModalCrearNpc({
   const [nombre, setNombre] = useState(npcInicial?.nombre || "");
   const [imagenUrl, setImagenUrl] = useState(npcInicial?.imagenUrl || "");
   const [campania, setCampania] = useState(
-    npcInicial?.campania || campanias[0]?.nombre || "Sin campania"
+    npcInicial?.campania || campanias[0]?.nombre || "Sin campaña"
   );
   const [tipoCriatura, setTipoCriatura] = useState(npcInicial?.tipoCriatura || "Humanoide");
   const [subtipo, setSubtipo] = useState(npcInicial?.subtipo || "");
@@ -88,7 +88,7 @@ export default function ModalCrearNpc({
   const [vulnerabilidades, setVulnerabilidades] = useState(npcInicial?.vulnerabilidades || "");
   const [resistencias, setResistencias] = useState(npcInicial?.resistencias || "");
   const [inmunidades, setInmunidades] = useState(npcInicial?.inmunidades || "");
-  const [sentidos, setSentidos] = useState(npcInicial?.sentidos || "Percepcion pasiva 10");
+  const [sentidos, setSentidos] = useState(npcInicial?.sentidos || "Percepción pasiva 10");
   const [idiomas, setIdiomas] = useState(npcInicial?.idiomas || "Comun");
   const [valorDesafio, setValorDesafio] = useState(npcInicial?.valorDesafio || "0");
   const [puntosExperiencia, setPuntosExperiencia] = useState(
@@ -201,11 +201,11 @@ export default function ModalCrearNpc({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Creacion de NPC"
+        aria-label="Creación de NPC"
       >
         <header className="camp-cabecera">
           <div>
-            <h3>{npcInicial ? "EDITAR NPC" : "CREACION DE NPC"}</h3>
+            <h3>{npcInicial ? "EDITAR NPC" : "CREACIÓN DE NPC"}</h3>
             <small>
               Elige entre plantilla rapida de <strong>NPC Civil</strong> (Plebeyo) o{" "}
               <strong>Stat Block completo</strong> de combate.
@@ -261,7 +261,7 @@ export default function ModalCrearNpc({
                 {campanias.length > 0 ? (
                   campanias.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)
                 ) : (
-                  <option value="Sin campania">Sin campania</option>
+                  <option value="Sin campaña">Sin campaña</option>
                 )}
               </select>
             </label>
@@ -423,7 +423,7 @@ export default function ModalCrearNpc({
                     Habilidades y competencias
                     <input
                       type="text"
-                      placeholder="Ej. Percepcion +4, Sigilo +6"
+                      placeholder="Ej. Percepción +4, Sigilo +6"
                       value={habilidadesCompetencias}
                       onChange={(e) => setHabilidadesCompetencias(e.target.value)}
                     />
@@ -437,11 +437,11 @@ export default function ModalCrearNpc({
                   </label>
                   <label className="camp-campo">
                     Resistencias
-                    <input type="text" placeholder="Ej. Frio, Veneno" value={resistencias} onChange={(e) => setResistencias(e.target.value)} />
+                    <input type="text" placeholder="Ej. Frío, Veneno" value={resistencias} onChange={(e) => setResistencias(e.target.value)} />
                   </label>
                   <label className="camp-campo">
                     Inmunidades
-                    <input type="text" placeholder="Ej. Necrotico, Encantado" value={inmunidades} onChange={(e) => setInmunidades(e.target.value)} />
+                    <input type="text" placeholder="Ej. Necrótico, Encantado" value={inmunidades} onChange={(e) => setInmunidades(e.target.value)} />
                   </label>
                 </div>
 
@@ -507,7 +507,7 @@ export default function ModalCrearNpc({
 
             <label className="camp-campo">
               Que sabe (rumores, pistas, secretos)
-              <textarea rows={2} placeholder="Informacion clave que puede revelar a los jugadores..." value={queSabe} onChange={(e) => setQueSabe(e.target.value)} />
+              <textarea rows={2} placeholder="Información clave que puede revelar a los jugadores..." value={queSabe} onChange={(e) => setQueSabe(e.target.value)} />
             </label>
           </div>
 

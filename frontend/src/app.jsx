@@ -20,7 +20,7 @@ const roles = [
   {
     id: "dungeon_master",
     titulo: "Dungeon Master",
-    descripcion: "Prepara la historia de campañas, crea el mundo y los personajes de la aventura, además y guia la mesa.",
+    descripcion: "Prepara la historia de campañas, crea el mundo y los personajes de la aventura, además y guía la mesa.",
     iniciales: "DM",
   },
   {
@@ -34,7 +34,7 @@ const roles = [
 const nombresHabitacion = {
   registro: "SALA DE ACCESO",
   bienvenida: "UMBRAL DE LA MESA",
-  invitacion: "INVITACION DE CAMPANIA",
+  invitacion: "INVITACIÓN DE CAMPAÑA",
   salon: "SALON DEL GREMIO",
 };
 
@@ -153,7 +153,7 @@ export default function App() {
             c.contrasena === contrasenaLogin
         );
         if (!encontrada) {
-          throw new Error("Usuario/correo o contrasena incorrectos.");
+          throw new Error("Usuario/correo o contraseña incorrectos.");
         }
         sesion = {
           id: encontrada.id,
@@ -180,11 +180,11 @@ export default function App() {
     evento.preventDefault();
     limpiarMensajes();
     if (contrasenaRegistro.length < 8) {
-      setError("La contrasena debe tener al menos 8 caracteres.");
+      setError("La contraseña debe tener al menos 8 caracteres.");
       return;
     }
     if (contrasenaRegistro !== confirmarContrasena) {
-      setError("Las contrasenas no coinciden.");
+      setError("Las contraseñas no coinciden.");
       return;
     }
     if (Number(respuestaCaptcha.trim()) !== captcha.resultado) {
@@ -260,7 +260,7 @@ export default function App() {
       if (isTauri()) {
         await invoke("solicitar_recuperacion", { email: emailRecuperacion });
         setMensajeExito(
-          "Se envio un correo con tu token unico de restablecimiento (valido 30 min)."
+          "Se envio un correo con tu token único de restablecimiento (valido 30 min)."
         );
       } else if (import.meta.env.DEV) {
         try {
@@ -305,7 +305,7 @@ export default function App() {
     evento.preventDefault();
     limpiarMensajes();
     if (nuevaContrasena.length < 8) {
-      setError("La nueva contrasena debe tener al menos 8 caracteres.");
+      setError("La nueva contraseña debe tener al menos 8 caracteres.");
       return;
     }
 
@@ -346,7 +346,7 @@ export default function App() {
         }
       }
 
-      setMensajeExito("Contrasena restablecida correctamente. Ya puedes iniciar sesion.");
+      setMensajeExito("Contraseña restablecida correctamente. Ya puedes iniciar sesión.");
       setTokenIngresado("");
       setNuevaContrasena("");
       setPasoRecuperacion(1);
@@ -565,17 +565,17 @@ export default function App() {
           )}
           <h1>
             {modoAuth === "login"
-              ? "Iniciar sesion"
+              ? "Iniciar sesión"
               : modoAuth === "signin"
                 ? "Crear cuenta"
-                : "Recuperar contrasena"}
+                : "Recuperar contraseña"}
           </h1>
           <p className="bajada">
             {modoAuth === "login"
-              ? "Ingresa con tu usuario o correo electronico y contrasena."
+              ? "Ingresa con tu usuario o correo electronico y contraseña."
               : modoAuth === "signin"
-                ? "Registra tu cuenta para guardar personajes y campanias."
-                : "Solicita un token unico por correo para restablecer tu contrasena."}
+                ? "Registra tu cuenta para guardar personajes y campañas."
+                : "Solicita un token único por correo para restablecer tu contraseña."}
           </p>
         </div>
 
@@ -629,12 +629,12 @@ export default function App() {
             </div>
 
             <div className="campo-nombre">
-              <label htmlFor="login-pass">Contrasena</label>
+              <label htmlFor="login-pass">Contraseña</label>
               <div className="entrada-con-prefijo">
                 <input
                   id="login-pass"
                   type="password"
-                  placeholder="Tu contrasena"
+                  placeholder="Tu contraseña"
                   value={contrasenaLogin}
                   onChange={(e) => setContrasenaLogin(e.target.value)}
                   required
@@ -686,7 +686,7 @@ export default function App() {
             </div>
 
             <div className="campo-nombre">
-              <label htmlFor="reg-pass">Contrasena (minimo 8 caracteres)</label>
+              <label htmlFor="reg-pass">Contraseña (minimo 8 caracteres)</label>
               <div className="entrada-con-prefijo">
                 <input
                   id="reg-pass"
@@ -700,7 +700,7 @@ export default function App() {
             </div>
 
             <div className="campo-nombre">
-              <label htmlFor="reg-pass2">Confirmar contrasena</label>
+              <label htmlFor="reg-pass2">Confirmar contraseña</label>
               <div className="entrada-con-prefijo">
                 <input
                   id="reg-pass2"
@@ -769,19 +769,19 @@ export default function App() {
                 {error && <p className="mensaje-error" role="alert">{error}</p>}
                 {mensajeExito && <p className="mensaje-exito" role="status">{mensajeExito}</p>}
                 <button className="boton-principal" disabled={cargando} type="submit">
-                  {cargando ? "Enviando correo..." : "Enviar token unico por correo"}
+                  {cargando ? "Enviando correo..." : "Enviar token único por correo"}
                   <span aria-hidden="true">&#8594;</span>
                 </button>
               </form>
             ) : (
               <form onSubmit={manejarConfirmarRestablecimiento}>
                 <div className="campo-nombre">
-                  <label htmlFor="rec-token">Token unico recibido por correo</label>
+                  <label htmlFor="rec-token">Token único recibido por correo</label>
                   <div className="entrada-con-prefijo">
                     <input
                       id="rec-token"
                       type="text"
-                      placeholder="Pega aqui el token unico"
+                      placeholder="Pega aqui el token único"
                       value={tokenIngresado}
                       onChange={(e) => setTokenIngresado(e.target.value)}
                       required
@@ -789,7 +789,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="campo-nombre">
-                  <label htmlFor="rec-pass">Nueva contrasena (minimo 8 caracteres)</label>
+                  <label htmlFor="rec-pass">Nueva contraseña (minimo 8 caracteres)</label>
                   <div className="entrada-con-prefijo">
                     <input
                       id="rec-pass"
@@ -804,7 +804,7 @@ export default function App() {
                 {error && <p className="mensaje-error" role="alert">{error}</p>}
                 {mensajeExito && <p className="mensaje-exito" role="status">{mensajeExito}</p>}
                 <button className="boton-principal" disabled={cargando} type="submit">
-                  {cargando ? "Restableciendo..." : "Confirmar nueva contrasena"}
+                  {cargando ? "Restableciendo..." : "Confirmar nueva contraseña"}
                   <span aria-hidden="true">&#8594;</span>
                 </button>
               </form>

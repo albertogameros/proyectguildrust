@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-minotauro" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4d271d" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-minotauro)" stroke="#e3b074" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#e3b074" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M23 26h18l-3 18-6 4-6-4-3-18z" fill="none" stroke="#f7e6d5" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M23 26c-7-2-10-8-8-14 2 4 5 7 9 8M41 26c7-2 10-8 8-14-2 4-5 7-9 8" fill="none" stroke="#e3b074" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="32" cy="40" r="3" fill="none" stroke="#e3b074" stroke-width="2"/>
+</svg>

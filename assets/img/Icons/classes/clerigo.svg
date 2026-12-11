@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="g-clerigo" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4f401a" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#17110c" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g-clerigo)" stroke="#ffe07d" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#ffe07d" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M32 14v36M20 26h24" stroke="#ffe07d" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="26" r="7" fill="none" stroke="#fff7d6" stroke-width="2"/>
+</svg>

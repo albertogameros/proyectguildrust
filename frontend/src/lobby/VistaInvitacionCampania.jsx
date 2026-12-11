@@ -24,8 +24,8 @@ export default function VistaInvitacionCampania({
     return (
       <main className="invitacion-escena">
         <article className="invitacion-pergamino invitacion-vacia">
-          <p className="invitacion-etiqueta">INVITACION AL GREMIO</p>
-          <h1>Invitacion no disponible</h1>
+          <p className="invitacion-etiqueta">INVITACIÓN AL GREMIO</p>
+          <h1>Invitación no disponible</h1>
           <p className="invitacion-descripcion">
             No se encontro ninguna campania asociada a este enlace o la invitacion ya no esta activa
             en este servidor.
@@ -73,7 +73,7 @@ export default function VistaInvitacionCampania({
               />
             )}
             <div className="invitacion-cabecera-texto">
-              <span className="invitacion-etiqueta">INVITACION PRIVADA DE CAMPANIA</span>
+              <span className="invitacion-etiqueta">INVITACIÓN PRIVADA DE CAMPAÑA</span>
               <h1 className="invitacion-titulo">{campania.nombre}</h1>
               <p className="invitacion-subtitulo">
                 Convocatoria emitida por el Director de Juego:{" "}
@@ -84,20 +84,20 @@ export default function VistaInvitacionCampania({
         </header>
 
         <section className="invitacion-bloque">
-          <h2>Descripcion de la aventura</h2>
+          <h2>Descripción de la aventura</h2>
           <p className="invitacion-descripcion">
-            {campania.descripcion || "Sin descripcion registrada."}
+            {campania.descripcion || "Sin descripción registrada."}
           </p>
         </section>
 
         <section className="invitacion-grid">
           <div className="invitacion-dato">
-            <span>Edicion de D&amp;D</span>
+            <span>Edición de D&amp;D</span>
             <strong>{campania.edicion || "D&D 5e (2014)"}</strong>
           </div>
           <div className="invitacion-dato">
-            <span>Tipo de campania</span>
-            <strong>{campania.tipoCampania || "Campana larga"}</strong>
+            <span>Tipo de campaña</span>
+            <strong>{campania.tipoCampania || "Campaña larga"}</strong>
           </div>
           <div className="invitacion-dato">
             <span>Dificultad</span>
@@ -131,7 +131,7 @@ export default function VistaInvitacionCampania({
             <span>Personajes de historia</span>
             <strong>
               {campania.personajesHistoria
-                ? "Si (se asignara personaje de campania)"
+                ? "Si (se asignara personaje de campaña)"
                 : "No (personaje propio)"}
             </strong>
           </div>
